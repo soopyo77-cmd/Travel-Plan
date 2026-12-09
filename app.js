@@ -105,7 +105,7 @@ function setVB(next) {
 /* 지역명 배치: 지역 안에 들어가면 가운데, 안 들어가면 가까운 바다에 두고 선으로 연결 (경계선과 겹치지 않게) */
 const RING_IDX = M.ringIndex([...PREFS.map(p => ({ iso: p.iso, rings: M.parsePath(p.d) })),
   { iso: '_inset', rings: [[[70, 40], [280, 40], [280, 230], [70, 230]]] }]);
-let labelKey = '';
+let labelKey = '', poppedPref = null, popAt = 0;
 function layoutLabels(u, z) {
   const zoomed = z >= 1.6;
   const ts = [...svg.querySelectorAll(zoomed ? '.plab' : '.mlab')];
@@ -114,14 +114,18 @@ function layoutLabels(u, z) {
   labelKey = key;
   const items = ts.map(t => {
     const pref = PREFS_BY[t.dataset.pref], sub = t.querySelector('tspan');
-    const fpx = zoomed ? (t.classList.contains('has') ? 13 : 12) : 14;
+    const isSel = t.dataset.pref === selPref;
+    const fpx = (zoomed ? (t.classList.contains('has') ? 13 : 12) : 14) + (isSel ? 2 : 0); // 선택한 지역은 조금 크게
     const n = +t.dataset.n || t.textContent.length, sn = sub ? sub.textContent.length * 0.85 : 0;
-    const w = Math.max(n, sn) * fpx * 1.02 * u, h = (fpx * 1.2 + (sub ? fpx * 0.85 * 1.15 : 0)) * u;
+    const padX = isSel ? 8 : 0, padY = isSel ? 4 : 0; // 선택 지역은 검은 알약 배경 자리까지
+    const w = (Math.max(n, sn) * fpx * 1.02 + padX * 2) * u, h = (fpx * 1.2 + (sub ? fpx * 0.85 * 1.15 : 0) + padY * 2) * u;
     const pri = (t.dataset.pref === selPref ? 0 : t.classList.contains('has') || t.classList.contains('on') ? 1 : 2);
     return { t, sub, fpx, id: t.dataset.city || t.dataset.pref, iso: pref.iso, ax: pref.lx, ay: pref.ly, r: pref.lr, w, h, pri };
   }).sort((a, b) => a.pri - b.pri || b.r - a.r);
   const res = M.placeLabels(RING_IDX, items, { step: 10 * u, pad: 2.5 * u, bounds: M.BASE, rings: 14 });
-  let leads = '';
+  let leads = '', pill = '';
+  const isNew = selPref !== poppedPref, fresh = isNew || performance.now() - popAt < 500; // 바로 다시 그려도 효과 유지
+  if (isNew) { poppedPref = selPref; popAt = performance.now(); }
   items.forEach((it, k) => {
     const p = res[k], t = it.t;
     t.setAttribute('font-size', (it.fpx * u).toFixed(2));
@@ -131,13 +135,18 @@ function layoutLabels(u, z) {
     if (it.sub) { it.sub.setAttribute('x', p.cx.toFixed(2)); it.sub.setAttribute('font-size', (it.fpx * 0.85 * u).toFixed(2)); }
     t.removeAttribute('transform');
     t.classList.toggle('outside', p.out);
+    if (t.dataset.pref === selPref) {
+      // 선택한 지역명: 검은 알약 배경 + 처음 고를 때 톡 튀는 효과
+      pill = `<rect class="lab-bg${fresh ? ' pop' : ''}" x="${(p.cx - it.w / 2).toFixed(2)}" y="${(p.cy - it.h / 2).toFixed(2)}" width="${it.w.toFixed(2)}" height="${it.h.toFixed(2)}" rx="${(it.h / 2).toFixed(2)}"/>`;
+      if (isNew) { t.classList.remove('pop'); void t.getBoundingClientRect(); t.classList.add('pop'); }
+    } else t.classList.remove('pop');
     if (p.out) {
       // 상자 가장자리에서 지역 중심까지 선
       const ex = Math.max(p.cx - it.w / 2, Math.min(it.ax, p.cx + it.w / 2)), ey = Math.max(p.cy - it.h / 2, Math.min(it.ay, p.cy + it.h / 2));
       leads += `<line class="lead${t.classList.contains('sel') ? ' sel' : ''}" x1="${it.ax.toFixed(2)}" y1="${it.ay.toFixed(2)}" x2="${ex.toFixed(2)}" y2="${ey.toFixed(2)}"/><circle class="lead-dot${t.classList.contains('sel') ? ' sel' : ''}" cx="${it.ax.toFixed(2)}" cy="${it.ay.toFixed(2)}" r="${(2.2 * u).toFixed(2)}"/>`;
     }
   });
-  $('m-leads').innerHTML = leads;
+  $('m-leads').innerHTML = leads + pill;
 }
 
 function drawMap(pop) {
