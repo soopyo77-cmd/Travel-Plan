@@ -80,7 +80,7 @@ function buildMap() {
     return `<text class="mlab${C[id].major ? ' major' : ''}" data-city="${id}" data-pref="${p.iso}" x="${p.lx}" y="${p.ly}" text-anchor="middle" dominant-baseline="central">${C[id].name}</text>`;
   }).join('');
   svg.innerHTML = `<rect class="inset" x="70" y="40" width="210" height="190" rx="14"/><text class="insetl" x="84" y="70">오키나와</text>
-    <g id="m-prefs">${prefs}</g><polyline class="rline" id="m-route" points=""/><g id="m-plabels">${plabels}</g><g id="m-major">${majors}</g>`;
+    <g id="m-prefs">${prefs}</g><polyline class="rline" id="m-route" points=""/><g id="m-leads"></g><g id="m-plabels">${plabels}</g><g id="m-major">${majors}</g>`;
   void NS;
   setVB(vb);
 }
@@ -97,47 +97,47 @@ function setVB(next) {
   svg.classList.toggle('zoomed', z >= 1.6);
   svg.parentElement.classList.toggle('zoomed', z > 1.001);
   svg.classList.toggle('panning-ok', z > 1.001);
-  // 도시 이름은 확대해도 점 옆에 붙어 있게 (오프셋을 화면 크기 기준으로)
-  // 지역명: 지역 안쪽 여유 폭에 맞춰 글자 크기 (화면 9~16px), 두 줄이면 위로 반 줄
-  svg.querySelectorAll('.plab').forEach(t => {
-    const room = (2 * t.dataset.r / u) * 0.95, max = t.classList.contains('has') ? 16 : 14;
-    const fpx = Math.max(9, Math.min(max, room / (t.dataset.n * 1.02)));
-    t.setAttribute('font-size', (fpx * u).toFixed(2));
-    t.setAttribute('stroke-width', (2.6 * u).toFixed(2));
-    const pref = PREFS_BY[t.dataset.pref];
-    t.setAttribute('y', t.dataset.two === '1' ? pref.ly - 0.55 * fpx * u : pref.ly);
-    const sub = t.querySelector('tspan'); if (sub) sub.setAttribute('font-size', (fpx * 0.82 * u).toFixed(2));
-    t.setAttribute('x', pref.lx); if (sub) sub.setAttribute('x', pref.lx);
-    t.removeAttribute('transform');
-  });
-  svg.querySelectorAll('.mlab').forEach(t => { t.setAttribute('font-size', (15 * u).toFixed(2)); t.setAttribute('stroke-width', (3 * u).toFixed(2)); });
-  spreadLabels(u);
+  layoutLabels(u, z);
   $('z-level').textContent = `${z.toFixed(1)}배`;
   $('z-out').disabled = z <= 1.001; $('z-reset').disabled = z <= 1.001; $('z-in').disabled = z >= M.MAX_Z - 0.01;
 }
 
-/* 겹치는 지역명끼리 밀어내기 (좁은 지역이 더 많이 움직임, 최대 화면 28px) */
-function spreadLabels(u) {
-  const ts = [...svg.querySelectorAll(svg.classList.contains('zoomed') ? '.plab' : '.mlab')].filter(t => getComputedStyle(t).display !== 'none');
-  svg.querySelectorAll('.plab,.mlab').forEach(t => t.removeAttribute('transform'));
-  const L = ts.map(t => { const b = t.getBBox(); return { t, x: b.x, y: b.y, w: b.width, h: b.height, dx: 0, dy: 0, r: +(t.dataset.r || PREFS_BY[t.dataset.pref].lr) }; });
-  const pad = 1.5 * u, lim = 28 * u;
-  for (let it = 0; it < 40; it++) {
-    let moved = false;
-    for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) {
-      const A = L[i], B = L[j];
-      const ox = Math.min(A.x + A.dx + A.w, B.x + B.dx + B.w) - Math.max(A.x + A.dx, B.x + B.dx) + pad;
-      const oy = Math.min(A.y + A.dy + A.h, B.y + B.dy + B.h) - Math.max(A.y + A.dy, B.y + B.dy) + pad;
-      if (ox <= 0 || oy <= 0) continue;
-      moved = true;
-      const wa = B.r / (A.r + B.r), wb = 1 - wa; // 넓은 지역 이름은 덜 움직임
-      if (oy < ox) { const s = (A.y + A.dy + A.h / 2) < (B.y + B.dy + B.h / 2) ? -1 : 1; A.dy += s * oy * wa; B.dy -= s * oy * wb; }
-      else { const s = (A.x + A.dx + A.w / 2) < (B.x + B.dx + B.w / 2) ? -1 : 1; A.dx += s * ox * wa; B.dx -= s * ox * wb; }
+/* 지역명 배치: 지역 안에 들어가면 가운데, 안 들어가면 가까운 바다에 두고 선으로 연결 (경계선과 겹치지 않게) */
+const RING_IDX = M.ringIndex([...PREFS.map(p => ({ iso: p.iso, rings: M.parsePath(p.d) })),
+  { iso: '_inset', rings: [[[70, 40], [280, 40], [280, 230], [70, 230]]] }]);
+let labelKey = '';
+function layoutLabels(u, z) {
+  const zoomed = z >= 1.6;
+  const ts = [...svg.querySelectorAll(zoomed ? '.plab' : '.mlab')];
+  const key = [zoomed, u.toFixed(4), selPref, plan.stops.map(s => s.city).join()].join('|');
+  if (key === labelKey) return;
+  labelKey = key;
+  const items = ts.map(t => {
+    const pref = PREFS_BY[t.dataset.pref], sub = t.querySelector('tspan');
+    const fpx = zoomed ? (t.classList.contains('has') ? 13 : 12) : 14;
+    const n = +t.dataset.n || t.textContent.length, sn = sub ? sub.textContent.length * 0.85 : 0;
+    const w = Math.max(n, sn) * fpx * 1.02 * u, h = (fpx * 1.2 + (sub ? fpx * 0.85 * 1.15 : 0)) * u;
+    const pri = (t.dataset.pref === selPref ? 0 : t.classList.contains('has') || t.classList.contains('on') ? 1 : 2);
+    return { t, sub, fpx, id: t.dataset.city || t.dataset.pref, iso: pref.iso, ax: pref.lx, ay: pref.ly, r: pref.lr, w, h, pri };
+  }).sort((a, b) => a.pri - b.pri || b.r - a.r);
+  const res = M.placeLabels(RING_IDX, items, { step: 10 * u, pad: 2.5 * u, bounds: M.BASE, rings: 14 });
+  let leads = '';
+  items.forEach((it, k) => {
+    const p = res[k], t = it.t;
+    t.setAttribute('font-size', (it.fpx * u).toFixed(2));
+    t.setAttribute('stroke-width', (2.6 * u).toFixed(2));
+    t.setAttribute('x', p.cx.toFixed(2));
+    t.setAttribute('y', (it.sub ? p.cy - it.h / 2 + it.fpx * 0.6 * u : p.cy).toFixed(2));
+    if (it.sub) { it.sub.setAttribute('x', p.cx.toFixed(2)); it.sub.setAttribute('font-size', (it.fpx * 0.85 * u).toFixed(2)); }
+    t.removeAttribute('transform');
+    t.classList.toggle('outside', p.out);
+    if (p.out) {
+      // 상자 가장자리에서 지역 중심까지 선
+      const ex = Math.max(p.cx - it.w / 2, Math.min(it.ax, p.cx + it.w / 2)), ey = Math.max(p.cy - it.h / 2, Math.min(it.ay, p.cy + it.h / 2));
+      leads += `<line class="lead${t.classList.contains('sel') ? ' sel' : ''}" x1="${it.ax.toFixed(2)}" y1="${it.ay.toFixed(2)}" x2="${ex.toFixed(2)}" y2="${ey.toFixed(2)}"/><circle class="lead-dot${t.classList.contains('sel') ? ' sel' : ''}" cx="${it.ax.toFixed(2)}" cy="${it.ay.toFixed(2)}" r="${(2.2 * u).toFixed(2)}"/>`;
     }
-    L.forEach(l => { l.dx = Math.max(-lim, Math.min(lim, l.dx)); l.dy = Math.max(-lim, Math.min(lim, l.dy)); });
-    if (!moved) break;
-  }
-  L.forEach(l => { if (l.dx || l.dy) l.t.setAttribute('transform', `translate(${l.dx.toFixed(2)},${l.dy.toFixed(2)})`); else l.t.removeAttribute('transform'); });
+  });
+  $('m-leads').innerHTML = leads;
 }
 
 function drawMap(pop) {
@@ -164,6 +164,7 @@ function drawMap(pop) {
     t.classList.toggle('on', routeCities.has(t.dataset.city));
     t.classList.toggle('sel', t.dataset.pref === selPref);
   });
+  labelKey = '';
   setVB(vb);
   const pts = plan.stops.filter(s => s.city !== 'naha').map(s => cityXY(s.city).join(','));
   $('m-route').setAttribute('points', pts.length > 1 ? pts.join(' ') : '');

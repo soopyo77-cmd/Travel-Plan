@@ -162,14 +162,18 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 .mcard:empty{display:none}
 .mcard b{font-size:calc(20px*var(--fz))}.mcard b small{font-size:calc(13px*var(--fz));color:var(--mut);font-weight:600;margin-left:6px}
 .mc-sub{font-size:calc(14px*var(--fz));color:var(--mut)}.mc-in{font-size:calc(14px*var(--fz));font-weight:700;align-self:center}
+.mcard .mny b{font-size:inherit;color:var(--ink)}
 .mc-btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 @keyframes card{from{transform:translateY(10px);opacity:0}}
 @media(max-width:700px){.mcard{position:static;width:auto;margin-top:8px}}
 @media(prefers-reduced-motion:reduce){.mcard{animation:none}}
 
 #map.zoomed .plab{display:inline}
-.mlab{display:none;fill:var(--ind);font-weight:800;pointer-events:none;paint-order:stroke;stroke:var(--land);stroke-linejoin:round}
-.mlab.major,.mlab.on,.mlab.sel{display:inline}.mlab.sel{fill:var(--bg);stroke:var(--ink)}
+.mlab{fill:var(--ink);font-weight:800;pointer-events:none;paint-order:stroke;stroke:var(--land);stroke-linejoin:round;dominant-baseline:central}
+.mlab.on,.mlab.sel{display:inline}
+.lead{stroke:var(--mut);stroke-width:1;vector-effect:non-scaling-stroke;pointer-events:none}.lead.sel{stroke:var(--ink);stroke-width:1.5}
+.lead-dot{fill:var(--mut);pointer-events:none}.lead-dot.sel{fill:var(--ink)}
+.plab.sel.outside,.mlab.sel.outside{fill:var(--ink);stroke:var(--land)}.plab.sel.outside .pcity{fill:var(--mut)}.mlab.sel{fill:var(--bg);stroke:var(--ink)}
 #map.zoomed .mlab{display:none}
 
 /* 확대 중에는 지도 영역 테두리를 보여 줘 범위를 알 수 있게 */

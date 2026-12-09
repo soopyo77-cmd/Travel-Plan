@@ -52,3 +52,18 @@ test('shortName drops 현/부 and 도쿄도 but keeps 홋카이도', () => {
   assert.equal(M.shortName('도쿄도'), '도쿄');
   assert.equal(M.shortName('홋카이도'), '홋카이도');
 });
+
+test('labels never cross a boundary and never overlap', () => {
+  const idx = M.ringIndex(PREFS.map(p => ({ iso: p.iso, rings: M.parsePath(p.d) })));
+  for (const u of [0.25, 0.4, 0.8]) {
+    const items = PREFS.map(p => ({ id: p.iso, iso: p.iso, ax: p.lx, ay: p.ly, r: p.lr, w: M.shortName(p.ko).length * 12 * u, h: 15 * u }));
+    const res = M.placeLabels(idx, items, { step: 10 * u, pad: 2 * u, bounds: M.BASE, rings: 14 });
+    const boxes = res.map((p, i) => ({ x0: p.cx - items[i].w / 2, x1: p.cx + items[i].w / 2, y0: p.cy - items[i].h / 2, y1: p.cy + items[i].h / 2 }));
+    res.forEach((p, i) => { if (!p.forced) assert.ok(M.rectClear(idx, boxes[i]), `${p.id} @${u}`); });
+    for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
+      const a = boxes[i], b = boxes[j];
+      assert.ok(!(a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1), `${res[i].id}/${res[j].id} @${u}`);
+    }
+    assert.ok(res.filter(p => p.forced).length === 0, `forced @${u}`);
+  }
+});
