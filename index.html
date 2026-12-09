@@ -32,7 +32,16 @@
   <section class="band" id="explore">
     <div class="wrap grid2">
       <div class="mapcol">
-        <div class="map"><svg id="map" viewBox="40 0 860 950" role="img" aria-label="일본 지도, 도시를 눌러 선택"></svg></div>
+        <div class="map">
+          <svg id="map" viewBox="40 0 860 950" role="group" aria-label="일본 지도. 현을 눌러 선택, Ctrl+스크롤 또는 두 손가락으로 확대" tabindex="-1"></svg>
+          <div class="zctl" role="toolbar" aria-label="지도 확대">
+            <button class="zb" id="z-in" aria-label="확대">+</button><button class="zb" id="z-out" aria-label="축소">−</button>
+            <button class="zb sm" id="z-fit" aria-label="선택한 현으로 확대">선택 지역</button><button class="zb sm" id="z-reset" aria-label="전체 보기">전체</button>
+            <span class="zl" id="z-level">1.0배</span>
+          </div>
+          <div class="zhint" id="z-hint">Ctrl(⌘) + 스크롤로 확대해요</div>
+          <p class="src">지도: Natural Earth</p>
+        </div>
         <div class="chips" id="city-chips" aria-label="도시 목록"></div>
         <h3 class="mt">내 여행 경로</h3>
         <ol class="route" id="route"></ol>
@@ -118,6 +127,7 @@
 <script src="data.js"></script>
 <script src="design.js"></script>
 <script src="map.js"></script>
+<script src="prefectures.js"></script>
 <script src="logic.js"></script>
 <script src="app.js"></script>
 <script src="design-ui.js"></script>

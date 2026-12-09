@@ -1,31 +1,14 @@
-/* 지도 기하: 투영, 섬 윤곽, 도시별 구역(보로노이) 계산 (브라우저: window.JTPM, Node: require) */
+/* 지도 기하·확대 계산 (브라우저: window.JTPM, Node: require) */
 (function (root) {
   const P = (lon, lat) => [(lon - 128) * 50, (46 - lat) * 62];
   const POK = (lon, lat) => [150 + (lon - 127.68) * 80, 150 + (26.21 - lat) * 99];
-  const SHAPES = [
-  // 혼슈
-  [[130.9,33.95],[131.4,34.4],[132.1,34.9],[132.7,35.45],[133.3,35.55],[134.2,35.55],[135.1,35.75],[135.6,35.5],[136.05,35.65],[136.1,36.2],[136.6,36.6],[136.75,37.1],[137.3,37.5],[137.0,37.1],[137.2,36.75],[137.6,36.95],[138.2,37.15],[139.0,37.9],[139.5,38.4],[139.8,38.9],[140.05,39.6],[139.7,39.95],[140.0,40.75],[140.35,41.25],[140.75,40.85],[140.9,41.15],[141.2,41.4],[141.45,41.4],[141.4,40.9],[141.5,40.5],[141.9,40.0],[142.0,39.6],[141.9,39.2],[141.6,38.9],[141.5,38.3],[140.95,38.2],[141.0,37.6],[140.95,37.0],[140.6,36.5],[140.6,36.1],[140.85,35.7],[140.4,35.2],[139.85,34.9],[139.8,35.25],[139.95,35.6],[139.75,35.55],[139.65,35.15],[139.15,35.25],[139.15,34.85],[138.85,34.6],[138.75,35.05],[138.4,34.9],[138.2,34.6],[137.6,34.68],[137.0,34.6],[136.85,34.9],[136.55,34.7],[136.8,34.3],[136.3,34.15],[135.75,33.45],[135.35,33.7],[135.05,34.25],[135.4,34.65],[135.1,34.65],[134.5,34.75],[133.9,34.55],[133.2,34.4],[132.45,34.35],[132.2,34.15],[131.9,34.0],[131.2,33.95]],
-  // 규슈
-  [[130.9,33.9],[131.15,33.6],[131.7,33.6],[131.55,33.25],[131.95,32.95],[131.75,32.5],[131.45,31.9],[131.35,31.4],[131.1,31.25],[130.65,31.0],[130.75,31.55],[130.55,31.6],[130.65,31.25],[130.2,31.25],[130.3,31.75],[130.2,32.0],[130.6,32.6],[130.3,32.65],[130.15,32.5],[129.8,32.6],[129.8,32.75],[129.95,33.0],[129.7,33.2],[129.75,33.4],[130.0,33.5],[130.35,33.65],[130.55,33.85]],
-  // 시코쿠
-  [[132.7,33.85],[132.4,33.5],[132.0,33.35],[132.5,33.2],[132.55,32.9],[132.95,32.75],[133.2,33.3],[133.55,33.5],[133.95,33.5],[134.2,33.25],[134.4,33.6],[134.75,33.85],[134.6,34.05],[134.6,34.25],[134.05,34.35],[133.6,34.25],[133.0,34.1]],
-  // 홋카이도
-  [[140.75,41.75],[141.2,41.8],[140.95,42.1],[141.0,42.3],[141.6,42.6],[142.5,42.2],[143.25,41.95],[143.4,42.5],[144.0,42.9],[144.4,42.95],[145.0,43.0],[145.6,43.35],[145.2,43.6],[145.3,44.35],[144.75,44.05],[144.25,44.0],[143.3,44.35],[142.6,44.9],[141.9,45.5],[141.65,45.2],[141.75,44.5],[141.65,43.95],[141.4,43.4],[141.0,43.2],[140.45,43.35],[140.3,42.9],[139.85,42.45],[140.1,42.1],[140.1,41.42],[140.6,41.7]],
-];
-  const OKI = [[127.65,26.1],[127.7,26.3],[127.75,26.45],[127.85,26.6],[127.9,26.75],[128.25,26.88],[128.3,26.75],[128.05,26.6],[127.95,26.4],[127.85,26.25],[127.8,26.15]];
+  const BASE = { x: 40, y: 0, w: 860, h: 950 };
+  const MAX_Z = 14;
 
-  /* 다각형을 반평면(점 a가 b보다 가까운 쪽)으로 자르기: Sutherland–Hodgman */
-  function clipCloser(poly, a, b) {
-    const nx = b[0] - a[0], ny = b[1] - a[1], c = (b[0] ** 2 + b[1] ** 2 - a[0] ** 2 - a[1] ** 2) / 2;
-    const f = p => nx * p[0] + ny * p[1] - c; // <= 0 이면 a 쪽
-    const out = [];
-    for (let i = 0; i < poly.length; i++) {
-      const p = poly[i], q = poly[(i + 1) % poly.length], fp = f(p), fq = f(q);
-      if (fp <= 0) out.push(p);
-      if ((fp < 0 && fq > 0) || (fp > 0 && fq < 0)) { const t = fp / (fp - fq); out.push([p[0] + t * (q[0] - p[0]), p[1] + t * (q[1] - p[1])]); }
-    }
-    return out;
-  }
+  const cityXY = (c, id) => (id === 'naha' ? POK : P)(c.lon, c.lat);
+
+  /* "M1,2L3,4Z..." → [[ [x,y], ... ], ...] */
+  const parsePath = d => d.split('M').filter(Boolean).map(seg => seg.replace('Z', '').split('L').map(p => p.split(',').map(Number)));
 
   function inside(pt, poly) {
     let c = false;
@@ -36,32 +19,25 @@
     return c;
   }
 
-  const area = poly => Math.abs(poly.reduce((s, p, i) => { const q = poly[(i + 1) % poly.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0)) / 2;
-
-  /* cities: {id:{lon,lat}} → {id: [projected polygons]}; naha는 오키나와 인셋 전체 */
-  function regions(cities) {
-    const islands = SHAPES.map(s => s.map(([lon, lat]) => P(lon, lat)));
-    const ids = Object.keys(cities).filter(id => id !== 'naha');
-    const pts = Object.fromEntries(ids.map(id => [id, P(cities[id].lon, cities[id].lat)]));
-    const out = {};
-    ids.forEach(id => { out[id] = []; });
-    for (const isl of islands) {
-      // 섬 안에 도시가 있으면 그 도시들끼리만 나누고, 없으면(시코쿠 등) 모든 도시로 나눈다
-      const own = ids.filter(id => inside(pts[id], isl));
-      const cand = own.length ? own : ids;
-      for (const id of cand) {
-        let poly = isl;
-        for (const o of cand) { if (o !== id && poly.length) poly = clipCloser(poly, pts[id], pts[o]); }
-        if (poly.length >= 3 && area(poly) > 1) out[id].push(poly);
-      }
-    }
-    if (cities.naha) out.naha = [OKI.map(([lon, lat]) => POK(lon, lat))];
-    return { out, islands };
+  /* 화면 비율을 지킨 채 viewBox를 범위 안으로 */
+  function clampVB(vb) {
+    const z = Math.min(MAX_Z, Math.max(1, BASE.w / vb.w));
+    const w = BASE.w / z, h = BASE.h / z;
+    const cx = vb.x + vb.w / 2, cy = vb.y + vb.h / 2;
+    const x = Math.min(BASE.x + BASE.w - w, Math.max(BASE.x, cx - w / 2));
+    const y = Math.min(BASE.y + BASE.h - h, Math.max(BASE.y, cy - h / 2));
+    return { x, y, w, h };
   }
 
-  function cityXY(c, id) { return (id === 'naha' ? POK : P)(c.lon, c.lat); }
-  const pathOf = polys => polys.map(p => 'M' + p.map(q => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join('L') + 'Z').join('');
+  /* (px,py) 지도 좌표를 고정점으로 factor배 확대 */
+  function zoomAt(vb, factor, px, py) {
+    const w = vb.w / factor, h = vb.h / factor;
+    return clampVB({ x: px - (px - vb.x) / factor, y: py - (py - vb.y) / factor, w, h });
+  }
 
-  const api = { inside, P, POK, SHAPES, OKI, clipCloser, area, regions, cityXY, pathOf };
+  const panBy = (vb, dx, dy) => clampVB({ ...vb, x: vb.x - dx, y: vb.y - dy });
+  const zoomOf = vb => BASE.w / vb.w;
+
+  const api = { P, POK, BASE, MAX_Z, cityXY, parsePath, inside, clampVB, zoomAt, panBy, zoomOf };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.JTPM = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

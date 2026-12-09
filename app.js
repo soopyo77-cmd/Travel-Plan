@@ -51,30 +51,82 @@ const krw = y => L.fmtKrw(L.yenToKrw(y, plan.rate));
 const dateOf = i => { if (!plan.start) return ''; const [y, m, d] = plan.start.split('-').map(Number); const dt = new Date(y, m - 1, d + i); return `${dt.getMonth() + 1}/${dt.getDate()}(${'일월화수목금토'[dt.getDay()]})`; };
 
 /* ---------- 지도 ---------- */
-const M = window.JTPM;
-const REG = M.regions(C).out;
+const M = window.JTPM, PREFS = window.JTP_PREFS;
 const cityXY = id => M.cityXY(C[id], id);
-let popId = null; // 이번 그리기에서 튀어 오를 구역
+const cityOfPref = iso => Object.keys(C).find(id => C[id].pref === iso) || null;
+let selPref = C[sel].pref;       // 선택된 현 (도시가 없는 현일 수도 있음)
+let vb = { ...M.BASE };          // 현재 보이는 범위
+const svg = $('map');
 
-function drawMap() {
-  const inRoute = new Set(plan.stops.map(s => s.city));
-  const inset = `<rect class="inset" x="70" y="40" width="210" height="190" rx="14"/><text class="insetl" x="84" y="70">오키나와</text>`;
-  const pts = plan.stops.filter(s => s.city !== 'naha').map(s => cityXY(s.city).join(','));
-  const line = pts.length > 1 ? `<polyline class="rline" points="${pts.join(' ')}"/>` : '';
-  // 선택된 구역은 맨 뒤에 그려 이웃 위로 올라오게
-  const ids = Object.keys(C).filter(id => id !== sel).concat(sel);
-  const regs = ids.map(id => {
-    const cls = ['reg', inRoute.has(id) && 'on', id === sel && 'sel', id === popId && 'pop'].filter(Boolean).join(' ');
-    return `<g class="${cls}" data-city="${id}" tabindex="0" role="button" aria-label="${C[id].name}${inRoute.has(id) ? ' (경로에 있음)' : ''}" aria-pressed="${id === sel}"><path d="${M.pathOf(REG[id])}"/></g>`;
+/* 지도는 한 번만 만들고, 이후엔 클래스만 바꾼다 */
+function buildMap() {
+  const NS = 'http://www.w3.org/2000/svg';
+  const prefs = PREFS.map(p => {
+    const city = cityOfPref(p.iso);
+    return `<g class="pref${city ? ' has' : ''}" data-pref="${p.iso}" tabindex="0" role="button" aria-label="${esc(p.ko)}${city ? ' · ' + C[city].name : ''}"><path d="${p.d}"/></g>`;
   }).join('');
-  const labels = ids.map(id => {
+  const plabels = PREFS.map(p => `<text class="plab" x="${p.lx}" y="${p.ly}" text-anchor="middle">${esc(p.ko)}</text>`).join('');
+  const clabels = Object.keys(C).map(id => {
     const [x, y] = cityXY(id), [dx, dy, an] = C[id].label;
-    return `<text class="rlab${id === sel ? ' sel' : ''}${id === popId ? ' pop' : ''}${inRoute.has(id) ? ' on' : ''}" data-city="${id}" x="${x + dx}" y="${y + dy}" text-anchor="${an}">${C[id].name}</text>`;
+    return `<g class="cmark" data-city="${id}"><circle cx="${x}" cy="${y}" r="5"/><text class="rlab" data-x="${x}" data-y="${y}" data-dx="${dx}" data-dy="${dy}" x="${x + dx}" y="${y + dy}" text-anchor="${an}">${C[id].name}</text></g>`;
   }).join('');
-  $('map').innerHTML = inset + regs + line + labels;
-  popId = null;
+  svg.innerHTML = `<rect class="inset" x="70" y="40" width="210" height="190" rx="14"/><text class="insetl" x="84" y="70">오키나와</text>
+    <g id="m-prefs">${prefs}</g><polyline class="rline" id="m-route" points=""/><g id="m-plabels">${plabels}</g><g id="m-clabels">${clabels}</g>`;
+  void NS;
+  setVB(vb);
+}
+
+function setVB(next) {
+  vb = M.clampVB(next);
+  svg.setAttribute('viewBox', `${vb.x} ${vb.y} ${vb.w} ${vb.h}`);
+  const z = M.zoomOf(vb);
+  svg.style.setProperty('--z', z.toFixed(3));
+  // --u: 화면 1px에 해당하는 지도 단위 (글자·점을 화면 크기 기준으로 고정)
+  const cw = svg.clientWidth || 580, ch = svg.clientHeight || 640;
+  const u = Math.max(vb.w / cw, vb.h / ch);
+  svg.style.setProperty('--u', u.toFixed(4));
+  svg.classList.toggle('zoomed', z >= 2.2);
+  svg.classList.toggle('panning-ok', z > 1.001);
+  // 도시 이름은 확대해도 점 옆에 붙어 있게 (오프셋을 화면 크기 기준으로)
+  svg.querySelectorAll('.cmark text').forEach(t => {
+    t.setAttribute('x', +t.dataset.x + t.dataset.dx * 0.7 * u); t.setAttribute('y', +t.dataset.y + t.dataset.dy * 0.7 * u);
+  });
+  $('z-level').textContent = `${z.toFixed(1)}배`;
+  $('z-out').disabled = z <= 1.001; $('z-reset').disabled = z <= 1.001; $('z-in').disabled = z >= M.MAX_Z - 0.01;
+}
+
+function drawMap(pop) {
+  if (!svg.firstChild) buildMap();
+  const inRoute = new Set(plan.stops.map(s => C[s.city].pref));
+  const routeCities = new Set(plan.stops.map(s => s.city));
+  const box = $('m-prefs');
+  box.querySelectorAll('.pref').forEach(g => {
+    const iso = g.dataset.pref;
+    g.classList.toggle('on', inRoute.has(iso));
+    g.classList.toggle('sel', iso === selPref);
+    g.setAttribute('aria-pressed', String(iso === selPref));
+  });
+  const selG = box.querySelector(`[data-pref="${selPref}"]`);
+  if (selG) {
+    box.appendChild(selG); // 이웃 현 위로
+    if (pop) { selG.classList.remove('pop'); void selG.getBoundingClientRect(); selG.classList.add('pop'); }
+  }
+  $('m-clabels').querySelectorAll('.cmark').forEach(g => {
+    g.classList.toggle('on', routeCities.has(g.dataset.city));
+    g.classList.toggle('sel', C[g.dataset.city].pref === selPref);
+  });
+  const pts = plan.stops.filter(s => s.city !== 'naha').map(s => cityXY(s.city).join(','));
+  $('m-route').setAttribute('points', pts.length > 1 ? pts.join(' ') : '');
   $('city-chips').innerHTML = Object.entries(C).map(([id, c]) =>
-    `<button class="chip${inRoute.has(id) ? ' on' : ''}${id === sel ? ' sel' : ''}" data-city="${id}" aria-pressed="${id === sel}">${c.name}</button>`).join('');
+    `<button class="chip${routeCities.has(id) ? ' on' : ''}${c.pref === selPref ? ' sel' : ''}" data-city="${id}" aria-pressed="${c.pref === selPref}">${c.name}</button>`).join('');
+}
+
+/* 가장 가까운 등록 도시 (도시 정보가 없는 현에서 안내용) */
+function nearestCity(iso) {
+  const p = PREFS.find(x => x.iso === iso);
+  return Object.keys(C).filter(id => id !== 'naha' || iso === 'JP-47')
+    .map(id => { const [x, y] = cityXY(id); return [id, (x - p.lx) ** 2 + (y - p.ly) ** 2]; })
+    .sort((a, b) => a[1] - b[1]).slice(0, 2).map(a => a[0]);
 }
 
 /* ---------- 경로 ---------- */
@@ -91,6 +143,14 @@ function drawRoute() {
 
 /* ---------- 도시 패널 ---------- */
 function drawPanel() {
+  if (!cityOfPref(selPref)) {
+    const p = PREFS.find(x => x.iso === selPref), near = nearestCity(selPref);
+    $('city-panel').innerHTML = `<h2>${esc(p.ko)}</h2>
+      <p class="note">이 지역은 아직 맛집·숙소·경비 정보가 없어요. 가까운 도시를 기준으로 계획해 보세요.</p>
+      <div class="btns">${near.map(id => `<button class="btn" data-act="go-city" data-city="${id}">${C[id].name} 보기</button>`).join('')}</div>
+      <p class="note">지도에서 진하게 칠해진 현이 정보가 있는 도시예요.</p>`;
+    return;
+  }
   const c = C[sel], d = c.daily, stop = plan.stops.findIndex(s => s.city === sel);
   const per = d.food + d.transport + d.sights + d.shopping;
   const cell = (k, y) => `<div><span>${k}</span><b>${L.fmtYen(y)}</b><span>${krw(y)}</span></div>`;
@@ -194,14 +254,78 @@ function addItemForCity(city, title, yen) {
   p.days[di].push({ id: L.uid(), time: '', title, note: '', yen });
   commit(p); toast(`Day ${di + 1}에 추가했어요`);
 }
-function pickCity(id) { if (C[id]) { sel = id; popId = id; drawMap(); drawPanel(); } }
+function pickCity(id) { if (C[id]) { sel = id; selPref = C[id].pref; drawMap(true); drawPanel(); } }
+function pickPref(iso) {
+  const city = cityOfPref(iso);
+  if (city) { pickCity(city); return; }
+  selPref = iso; drawMap(true); drawPanel();
+}
 
-$('map').addEventListener('click', e => { const g = e.target.closest('[data-city]'); if (g) pickCity(g.dataset.city); });
-$('map').addEventListener('keydown', e => { const g = e.target.closest('[data-city]'); if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pickCity(g.dataset.city); } });
+/* 지도: 클릭·확대·이동 */
+const toMap = (cx, cy) => { const pt = svg.createSVGPoint(); pt.x = cx; pt.y = cy; return pt.matrixTransform(svg.getScreenCTM().inverse()); };
+const ptrs = new Map(); let gesture = null, moved = false;
+svg.addEventListener('pointerdown', e => {
+  ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (ptrs.size === 1) { moved = false; gesture = { type: 'pan', x: e.clientX, y: e.clientY, vb: { ...vb }, scale: 1 / svg.getScreenCTM().a }; }
+  if (ptrs.size === 2) {
+    const [a, b] = [...ptrs.values()];
+    gesture = { type: 'pinch', d: Math.hypot(a.x - b.x, a.y - b.y), vb: { ...vb }, mid: toMap((a.x + b.x) / 2, (a.y + b.y) / 2) };
+    moved = true;
+  }
+});
+svg.addEventListener('pointermove', e => {
+  if (!ptrs.has(e.pointerId) || !gesture) return;
+  ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (gesture.type === 'pan') {
+    const dx = e.clientX - gesture.x, dy = e.clientY - gesture.y;
+    if (!moved && Math.hypot(dx, dy) < 6) return;
+    if (M.zoomOf(vb) <= 1.001) return; // 확대 전에는 페이지 스크롤에 양보
+    moved = true;
+    try { svg.setPointerCapture(e.pointerId); } catch (x) { /* 무시 */ }
+    setVB(M.panBy(gesture.vb, dx * gesture.scale, dy * gesture.scale));
+  } else if (ptrs.size === 2) {
+    const [a, b] = [...ptrs.values()], d = Math.hypot(a.x - b.x, a.y - b.y);
+    if (gesture.d > 0) setVB(M.zoomAt(gesture.vb, d / gesture.d, gesture.mid.x, gesture.mid.y));
+  }
+});
+const endPtr = e => { ptrs.delete(e.pointerId); if (!ptrs.size) gesture = null; else if (ptrs.size === 1) gesture = null; };
+svg.addEventListener('pointerup', endPtr); svg.addEventListener('pointercancel', endPtr);
+svg.addEventListener('click', e => {
+  if (moved) { moved = false; return; }
+  const c = e.target.closest('[data-city]'); if (c) { pickCity(c.dataset.city); return; }
+  const g = e.target.closest('[data-pref]'); if (g) pickPref(g.dataset.pref);
+});
+svg.addEventListener('dblclick', e => { e.preventDefault(); const p = toMap(e.clientX, e.clientY); setVB(M.zoomAt(vb, 2, p.x, p.y)); });
+let hintT;
+svg.addEventListener('wheel', e => {
+  if (!(e.ctrlKey || e.metaKey)) { const h = $('z-hint'); h.classList.add('show'); clearTimeout(hintT); hintT = setTimeout(() => h.classList.remove('show'), 1200); return; }
+  e.preventDefault();
+  const p = toMap(e.clientX, e.clientY);
+  setVB(M.zoomAt(vb, Math.exp(-e.deltaY * 0.01), p.x, p.y));
+}, { passive: false });
+svg.addEventListener('keydown', e => {
+  const g = e.target.closest('[data-pref]');
+  if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pickPref(g.dataset.pref); }
+  if (e.key === '+' || e.key === '=') zoomCenter(1.6);
+  if (e.key === '-') zoomCenter(1 / 1.6);
+});
+function zoomCenter(f) { setVB(M.zoomAt(vb, f, vb.x + vb.w / 2, vb.y + vb.h / 2)); }
+function zoomToPref(iso) {
+  const g = svg.querySelector(`[data-pref="${iso}"] path`); if (!g) return;
+  const b = g.getBBox(), z = Math.min(6, Math.max(1.5, Math.min(M.BASE.w / (b.width * 2.4), M.BASE.h / (b.height * 2.4))));
+  setVB({ x: b.x + b.width / 2 - M.BASE.w / z / 2, y: b.y + b.height / 2 - M.BASE.h / z / 2, w: M.BASE.w / z, h: M.BASE.h / z });
+}
+$('z-in').addEventListener('click', () => zoomCenter(1.6));
+$('z-out').addEventListener('click', () => zoomCenter(1 / 1.6));
+$('z-reset').addEventListener('click', () => setVB({ ...M.BASE }));
+const mapObs = new ResizeObserver(() => setVB(vb));
+mapObs.observe(svg);
+$('z-fit').addEventListener('click', () => zoomToPref(selPref));
 $('city-chips').addEventListener('click', e => { const b = e.target.closest('[data-city]'); if (b) pickCity(b.dataset.city); });
 
 $('city-panel').addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
+  if (b.dataset.act === 'go-city') { pickCity(b.dataset.city); return; }
   const p = clone(), c = C[sel], i = +b.dataset.i;
   if (b.dataset.act === 'add-city') { p.stops.push({ city: sel, nights: 2 }); commit(p); toast(`${c.name} 2박을 경로에 추가했어요`); }
   if (b.dataset.act === 'rm-city') { p.stops = p.stops.filter(s => s.city !== sel); commit(p); }
@@ -294,7 +418,7 @@ $('sh-summary').addEventListener('click', () => copy(summaryText(), '일정 요�
 $('sh-load').addEventListener('click', async () => {
   const v = $('sh-in').value; if (!v.trim()) { toast('코드를 먼저 붙여 넣어 주세요'); return; }
   let p; try { p = await L.decodePlan(v, C); } catch (e) { toast(e.message + '. 코드 전체가 복사됐는지 확인해 주세요.'); return; }
-  if (await ask('지금 계획을 받은 계획으로 바꿀까요? 지금 계획은 사라져요.')) { commit(p); $('sh-in').value = ''; sel = p.stops[0]?.city || sel; render(); toast('계획을 불러왔어요'); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+  if (await ask('지금 계획을 받은 계획으로 바꿀까요? 지금 계획은 사라져요.')) { commit(p); $('sh-in').value = ''; sel = p.stops[0]?.city || sel; selPref = C[sel].pref; render(); toast('계획을 불러왔어요'); window.scrollTo({ top: 0, behavior: 'smooth' }); }
 });
 $('sh-reset').addEventListener('click', async () => {
   if (await ask('경로와 일정을 비우고 새로 시작할까요? (인원·환율·준비물은 유지)')) { const p = clone(); p.stops = []; p.days = [[]]; p.overrides = {}; p.start = ''; commit(p); }

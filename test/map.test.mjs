@@ -4,40 +4,37 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const M = require('../map.js');
 const C = require('../data.js');
+const PREFS = require('../prefectures.js');
 
-const inside = (pt, poly) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, yi] = poly[i], [xj, yj] = poly[j]; if ((yi > pt[1]) !== (yj > pt[1]) && pt[0] < (xj - xi) * (pt[1] - yi) / (yj - yi) + xi) c = !c; } return c; };
-
-test('every city gets a region', () => {
-  const { out } = M.regions(C);
-  for (const id of Object.keys(C)) assert.ok(out[id] && out[id].length >= 1, id);
+test('47 prefectures with Korean names and paths', () => {
+  assert.equal(PREFS.length, 47);
+  assert.equal(new Set(PREFS.map(p => p.iso)).size, 47);
+  for (const p of PREFS) { assert.ok(p.ko && p.d.startsWith('M'), p.iso); }
+  assert.equal(PREFS.find(p => p.iso === 'JP-13').ko, '도쿄도');
 });
 
-test('regions partition the land (areas add up)', () => {
-  const { out, islands } = M.regions(C);
-  const land = islands.reduce((s, p) => s + M.area(p), 0);
-  const parts = Object.entries(out).filter(([id]) => id !== 'naha').flatMap(([, ps]) => ps).reduce((s, p) => s + M.area(p), 0);
-  assert.ok(Math.abs(land - parts) / land < 0.01, `${land} vs ${parts}`);
-});
-
-test('each city lies inside its own region', () => {
-  const { out } = M.regions(C);
-  for (const id of Object.keys(C)) {
-    const pt = M.cityXY(C[id], id);
-    assert.ok(out[id].some(p => inside(pt, p)), id);
+test('every city lies inside its own prefecture', () => {
+  for (const [id, c] of Object.entries(C)) {
+    const pref = PREFS.find(p => p.iso === c.pref);
+    assert.ok(pref, id);
+    const pt = M.cityXY(c, id);
+    assert.ok(M.parsePath(pref.d).some(r => M.inside(pt, r)), `${id} not in ${c.pref}`);
   }
 });
 
-test('clipCloser keeps the side nearer to a', () => {
-  const sq = [[0, 0], [10, 0], [10, 10], [0, 10]];
-  const r = M.clipCloser(sq, [2, 5], [8, 5]);
-  assert.equal(M.area(r), 50);
+test('zoom keeps the anchor point fixed and clamps', () => {
+  const vb = M.zoomAt(M.BASE, 2, 470, 475);
+  assert.equal(M.zoomOf(vb), 2);
+  // 중앙 고정점은 그대로
+  assert.ok(Math.abs(vb.x + vb.w / 2 - 470) < 1e-9);
+  const out = M.zoomAt(M.BASE, 0.5, 100, 100);
+  assert.deepEqual(out, M.BASE);
+  assert.equal(M.zoomOf(M.zoomAt(M.BASE, 1000, 400, 400)), M.MAX_Z);
 });
 
-test('Hokkaido belongs only to Sapporo, Honshu not to Sapporo or Fukuoka', () => {
-  const { out, islands } = M.regions(C);
-  const [honshu, kyushu, , hokkaido] = islands;
-  assert.ok(Math.abs(out.sapporo.reduce((s, p) => s + M.area(p), 0) - M.area(hokkaido)) < 1);
-  assert.equal(out.sapporo.length, 1);
-  assert.ok(Math.abs(out.fukuoka.reduce((s, p) => s + M.area(p), 0) - M.area(kyushu)) < 1);
-  for (const id of ['tokyo', 'kyoto', 'hiroshima']) assert.ok(out[id].length >= 1);
+test('pan stays inside the map', () => {
+  const vb = M.zoomAt(M.BASE, 4, 400, 400);
+  const far = M.panBy(vb, 99999, 99999);
+  assert.equal(far.x, M.BASE.x); assert.equal(far.y, M.BASE.y);
+  assert.deepEqual(M.panBy(M.BASE, 50, 50), M.BASE);
 });
