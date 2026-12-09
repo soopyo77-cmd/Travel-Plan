@@ -318,10 +318,19 @@ function highlight(k, spring = true) {
   if (r && r.yen) { l.textContent = `${r.label} ${Math.round(r.yen / donutRows.total * 100)}%`; v.textContent = krw(r.yen); }
   else { l.textContent = k === 'flight' ? '항공권은 그래프에서 제외' : '여행 경비'; v.textContent = krw(donutRows.total); }
 }
-svgDonut.addEventListener('pointerover', e => { const s = e.target.closest('.slice'); if (s && s.dataset.k !== hiKey) highlight(s.dataset.k); });
-svgDonut.addEventListener('pointerleave', () => highlight(null));
-$('btable').addEventListener('pointerover', e => { const tr = e.target.closest('tr[data-k]'); if (tr && tr.dataset.k !== hiKey) highlight(tr.dataset.k); });
-$('btable').addEventListener('pointerleave', () => highlight(null));
+/* 마우스는 올리면 강조, 터치는 눌러야 강조 (스크롤하다 손가락이 닿아도 강조되지 않게) */
+const isMouse = e => e.pointerType === 'mouse' || e.pointerType === 'pen';
+svgDonut.addEventListener('pointerover', e => { if (!isMouse(e)) return; const s = e.target.closest('.slice'); if (s && s.dataset.k !== hiKey) highlight(s.dataset.k); });
+svgDonut.addEventListener('pointerleave', e => { if (isMouse(e)) highlight(null); });
+$('btable').addEventListener('pointerover', e => { if (!isMouse(e)) return; const tr = e.target.closest('tr[data-k]'); if (tr && tr.dataset.k !== hiKey) highlight(tr.dataset.k); });
+$('btable').addEventListener('pointerleave', e => { if (isMouse(e)) highlight(null); });
+let lastPtr = 'mouse';
+document.addEventListener('pointerdown', e => {
+  lastPtr = e.pointerType;
+  if (!isMouse(e) && hiKey && !e.target.closest('#donut, #btable')) highlight(null); // 다른 곳을 누르면 강조 해제
+}, true);
+svgDonut.addEventListener('click', e => { if (lastPtr === 'mouse' || lastPtr === 'pen') return; const s = e.target.closest('.slice'); highlight(s && s.dataset.k !== hiKey ? s.dataset.k : null); });
+$('btable').addEventListener('click', e => { if (lastPtr === 'mouse' || lastPtr === 'pen' || e.target.closest('input')) return; const tr = e.target.closest('tr[data-k]'); if (tr) highlight(tr.dataset.k !== hiKey ? tr.dataset.k : null); });
 const donutObs = new ResizeObserver(() => drawBudget());
 donutObs.observe(svgDonut);
 
