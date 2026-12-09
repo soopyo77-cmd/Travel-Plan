@@ -51,34 +51,28 @@ const krw = y => L.fmtKrw(L.yenToKrw(y, plan.rate));
 const dateOf = i => { if (!plan.start) return ''; const [y, m, d] = plan.start.split('-').map(Number); const dt = new Date(y, m - 1, d + i); return `${dt.getMonth() + 1}/${dt.getDate()}(${'일월화수목금토'[dt.getDay()]})`; };
 
 /* ---------- 지도 ---------- */
-const P = (lon, lat) => [(lon - 128) * 50, (46 - lat) * 62];
-const POK = (lon, lat) => [150 + (lon - 127.68) * 80, 150 + (26.21 - lat) * 99];
-const SHAPES = [
-  // 혼슈
-  [[130.9,33.95],[131.4,34.4],[132.1,34.9],[132.7,35.45],[133.3,35.55],[134.2,35.55],[135.1,35.75],[135.6,35.5],[136.05,35.65],[136.1,36.2],[136.6,36.6],[136.75,37.1],[137.3,37.5],[137.0,37.1],[137.2,36.75],[137.6,36.95],[138.2,37.15],[139.0,37.9],[139.5,38.4],[139.8,38.9],[140.05,39.6],[139.7,39.95],[140.0,40.75],[140.35,41.25],[140.75,40.85],[140.9,41.15],[141.2,41.4],[141.45,41.4],[141.4,40.9],[141.5,40.5],[141.9,40.0],[142.0,39.6],[141.9,39.2],[141.6,38.9],[141.5,38.3],[140.95,38.2],[141.0,37.6],[140.95,37.0],[140.6,36.5],[140.6,36.1],[140.85,35.7],[140.4,35.2],[139.85,34.9],[139.8,35.25],[139.95,35.6],[139.75,35.55],[139.65,35.15],[139.15,35.25],[139.15,34.85],[138.85,34.6],[138.75,35.05],[138.4,34.9],[138.2,34.6],[137.6,34.68],[137.0,34.6],[136.85,34.9],[136.55,34.7],[136.8,34.3],[136.3,34.15],[135.75,33.45],[135.35,33.7],[135.05,34.25],[135.4,34.65],[135.1,34.65],[134.5,34.75],[133.9,34.55],[133.2,34.4],[132.45,34.35],[132.2,34.15],[131.9,34.0],[131.2,33.95]],
-  // 규슈
-  [[130.9,33.9],[131.15,33.6],[131.7,33.6],[131.55,33.25],[131.95,32.95],[131.75,32.5],[131.45,31.9],[131.35,31.4],[131.1,31.25],[130.65,31.0],[130.75,31.55],[130.55,31.6],[130.65,31.25],[130.2,31.25],[130.3,31.75],[130.2,32.0],[130.6,32.6],[130.3,32.65],[130.15,32.5],[129.8,32.6],[129.8,32.75],[129.95,33.0],[129.7,33.2],[129.75,33.4],[130.0,33.5],[130.35,33.65],[130.55,33.85]],
-  // 시코쿠
-  [[132.7,33.85],[132.4,33.5],[132.0,33.35],[132.5,33.2],[132.55,32.9],[132.95,32.75],[133.2,33.3],[133.55,33.5],[133.95,33.5],[134.2,33.25],[134.4,33.6],[134.75,33.85],[134.6,34.05],[134.6,34.25],[134.05,34.35],[133.6,34.25],[133.0,34.1]],
-  // 홋카이도
-  [[140.75,41.75],[141.2,41.8],[140.95,42.1],[141.0,42.3],[141.6,42.6],[142.5,42.2],[143.25,41.95],[143.4,42.5],[144.0,42.9],[144.4,42.95],[145.0,43.0],[145.6,43.35],[145.2,43.6],[145.3,44.35],[144.75,44.05],[144.25,44.0],[143.3,44.35],[142.6,44.9],[141.9,45.5],[141.65,45.2],[141.75,44.5],[141.65,43.95],[141.4,43.4],[141.0,43.2],[140.45,43.35],[140.3,42.9],[139.85,42.45],[140.1,42.1],[140.1,41.42],[140.6,41.7]],
-];
-const OKI = [[127.65,26.1],[127.7,26.3],[127.75,26.45],[127.85,26.6],[127.9,26.75],[128.25,26.88],[128.3,26.75],[128.05,26.6],[127.95,26.4],[127.85,26.25],[127.8,26.15]];
-const pathOf = (pts, f) => 'M' + pts.map(p => f(p[0], p[1]).map(n => n.toFixed(1)).join(',')).join('L') + 'Z';
-const cityXY = id => (id === 'naha' ? POK : P)(C[id].lon, C[id].lat);
+const M = window.JTPM;
+const REG = M.regions(C).out;
+const cityXY = id => M.cityXY(C[id], id);
+let popId = null; // 이번 그리기에서 튀어 오를 구역
 
 function drawMap() {
   const inRoute = new Set(plan.stops.map(s => s.city));
-  const land = SHAPES.map(s => `<path class="land" d="${pathOf(s, P)}"/>`).join('') + `<path class="land" d="${pathOf(OKI, POK)}"/>`;
   const inset = `<rect class="inset" x="70" y="40" width="210" height="190" rx="14"/><text class="insetl" x="84" y="70">오키나와</text>`;
   const pts = plan.stops.filter(s => s.city !== 'naha').map(s => cityXY(s.city).join(','));
   const line = pts.length > 1 ? `<polyline class="rline" points="${pts.join(' ')}"/>` : '';
-  const dots = Object.entries(C).map(([id, c]) => {
-    const [x, y] = cityXY(id); const [dx, dy, an] = c.label;
-    const cls = ['dot', inRoute.has(id) && 'on', id === sel && 'sel'].filter(Boolean).join(' ');
-    return `<g class="${cls}" data-city="${id}" tabindex="0" role="button" aria-label="${c.name}"><circle class="hit" cx="${x}" cy="${y}" r="16"/><circle cx="${x}" cy="${y}" r="9"/><text x="${x + dx}" y="${y + dy}" text-anchor="${an}">${c.name}</text></g>`;
+  // 선택된 구역은 맨 뒤에 그려 이웃 위로 올라오게
+  const ids = Object.keys(C).filter(id => id !== sel).concat(sel);
+  const regs = ids.map(id => {
+    const cls = ['reg', inRoute.has(id) && 'on', id === sel && 'sel', id === popId && 'pop'].filter(Boolean).join(' ');
+    return `<g class="${cls}" data-city="${id}" tabindex="0" role="button" aria-label="${C[id].name}${inRoute.has(id) ? ' (경로에 있음)' : ''}" aria-pressed="${id === sel}"><path d="${M.pathOf(REG[id])}"/></g>`;
   }).join('');
-  $('map').innerHTML = inset + land + line + dots;
+  const labels = ids.map(id => {
+    const [x, y] = cityXY(id), [dx, dy, an] = C[id].label;
+    return `<text class="rlab${id === sel ? ' sel' : ''}${id === popId ? ' pop' : ''}${inRoute.has(id) ? ' on' : ''}" data-city="${id}" x="${x + dx}" y="${y + dy}" text-anchor="${an}">${C[id].name}</text>`;
+  }).join('');
+  $('map').innerHTML = inset + regs + line + labels;
+  popId = null;
   $('city-chips').innerHTML = Object.entries(C).map(([id, c]) =>
     `<button class="chip${inRoute.has(id) ? ' on' : ''}${id === sel ? ' sel' : ''}" data-city="${id}" aria-pressed="${id === sel}">${c.name}</button>`).join('');
 }
@@ -200,7 +194,7 @@ function addItemForCity(city, title, yen) {
   p.days[di].push({ id: L.uid(), time: '', title, note: '', yen });
   commit(p); toast(`Day ${di + 1}에 추가했어요`);
 }
-function pickCity(id) { if (C[id]) { sel = id; drawMap(); drawPanel(); } }
+function pickCity(id) { if (C[id]) { sel = id; popId = id; drawMap(); drawPanel(); } }
 
 $('map').addEventListener('click', e => { const g = e.target.closest('[data-city]'); if (g) pickCity(g.dataset.city); });
 $('map').addEventListener('keydown', e => { const g = e.target.closest('[data-city]'); if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pickCity(g.dataset.city); } });
