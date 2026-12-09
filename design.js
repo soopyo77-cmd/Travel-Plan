@@ -11,12 +11,12 @@
   ];
   const COLORS = [
     { k: 'bg', label: '배경', css: '--bg', light: '#ffffff' },
-    { k: 'alt', label: '줄무늬 배경', css: '--alt', light: '#eef3f8' },
-    { k: 'card', label: '카드 배경', css: '--card', light: '#f5f7fa' },
-    { k: 'ink', label: '글자', css: '--ink', light: '#17202b' },
-    { k: 'ind', label: '주 색 (버튼·제목)', css: '--ind', light: '#23408e' },
-    { k: 'ver', label: '강조색 (선택·경로)', css: '--ver', light: '#d93a24' },
-    { k: 'land', label: '지도 땅', css: '--land', light: '#fdfdf8' },
+    { k: 'alt', label: '줄무늬 배경', css: '--alt', light: '#f5f5f5' },
+    { k: 'card', label: '카드 배경', css: '--card', light: '#fafafa' },
+    { k: 'ink', label: '글자', css: '--ink', light: '#111111' },
+    { k: 'ind', label: '주 색 (버튼·제목)', css: '--ind', light: '#111111' },
+    { k: 'ver', label: '강조색 (선택·경로)', css: '--ver', light: '#000000' },
+    { k: 'land', label: '지도 땅', css: '--land', light: '#ffffff' },
   ];
   const SECTIONS = [
     { k: 'explore', label: '지도 · 도시 정보' }, { k: 'budget', label: '예산' },

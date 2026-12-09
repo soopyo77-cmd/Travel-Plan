@@ -48,6 +48,9 @@ async function copy(text, okMsg) {
 }
 
 const krw = y => L.fmtKrw(L.yenToKrw(y, plan.rate));
+/* 원화가 기본, 엔화는 옆에 작게 */
+const won = y => `<span class="mny"><b>${krw(y)}</b><small>${L.fmtYen(y)}</small></span>`;
+const gmap = q => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q);
 const dateOf = i => { if (!plan.start) return ''; const [y, m, d] = plan.start.split('-').map(Number); const dt = new Date(y, m - 1, d + i); return `${dt.getMonth() + 1}/${dt.getDate()}(${'일월화수목금토'[dt.getDay()]})`; };
 
 /* ---------- 지도 ---------- */
@@ -198,7 +201,7 @@ function drawCard() {
   const c = C[city], d = c.daily, stop = plan.stops.findIndex(s => s.city === city);
   const per = d.food + d.transport + d.sights + d.shopping + d.hotel / 2;
   $('m-card').innerHTML = `<b>${c.name} <small>${esc(p.ko)}</small></b>
-    <span class="mc-sub">1인 하루 약 ${L.fmtYen(per)} · ${krw(per)}</span>
+    <span class="mc-sub">1인 하루 약 ${won(per)}</span>
     <div class="mc-btns">${stop < 0 ? '<button class="btn sm primary" data-act="add-city">경로에 추가 (2박)</button>' : `<span class="mc-in">경로 ${stop + 1}번째 · ${plan.stops[stop].nights}박</span>`}
     <button class="btn sm" data-act="more">맛집·숙소 보기 ↓</button></div>`;
 }
@@ -215,7 +218,7 @@ function drawPanel() {
   }
   const c = C[sel], d = c.daily, stop = plan.stops.findIndex(s => s.city === sel);
   const per = d.food + d.transport + d.sights + d.shopping;
-  const cell = (k, y) => `<div><span>${k}</span><b>${L.fmtYen(y)}</b><span>${krw(y)}</span></div>`;
+  const cell = (k, y) => `<div><span>${k}</span>${won(y)}</div>`;
   $('city-panel').innerHTML = `
     <h2>${c.name} <small>${c.ja}</small></h2>
     <p class="note">${esc(c.tip)}</p>
@@ -224,14 +227,14 @@ function drawPanel() {
       : `<span>경로 ${stop + 1}번째 · <b>${plan.stops[stop].nights}박</b></span><button class="btn sm" data-act="rm-city">경로에서 빼기</button>`}</div>
     <h3>하루 예상 경비</h3>
     <div class="daily">${cell('숙박 (2인 1실 1박)', d.hotel)}${cell('식비 (1인)', d.food)}${cell('교통 (1인)', d.transport)}${cell('관광 (1인)', d.sights)}${cell('1인 하루 합계*', per + d.hotel / 2)}</div>
-    <p class="note">* 1인 하루 합계 = 숙박 절반 + 식비·교통·관광·쇼핑(${L.fmtYen(d.shopping)}). 대략적인 추정치예요.</p>
-    <h3>맛집</h3>
-    <ul class="list">${c.eats.map((e, i) => `<li><div><b>${esc(e.name)}</b><div class="k">${esc(e.area)} · ${esc(e.kind)}</div></div>
-      <span class="p">${L.fmtYen(e.yen)}<small>${krw(e.yen)} / 1인</small></span>
+    <p class="note">* 1인 하루 합계 = 숙박 절반 + 식비·교통·관광·쇼핑(${krw(d.shopping)}). 대략적인 추정치예요.</p>
+    <h3 class="hrow">맛집 <a class="ext" href="${gmap(c.name + ' 맛집')}" target="_blank" rel="noopener">구글지도에서 보기 ↗</a></h3>
+    <ul class="list">${c.eats.slice(0, 5).map((e, i) => `<li><div><a class="nm" href="${gmap(e.name + ' ' + e.area + ' ' + c.ja)}" target="_blank" rel="noopener">${esc(e.name)} ↗</a><div class="k">${esc(e.area)} · ${esc(e.kind)}</div></div>
+      <span class="p">${won(e.yen)}<small>1인</small></span>
       <button class="ib" data-act="eat" data-i="${i}" aria-label="${esc(e.name)} 일정에 추가">+</button></li>`).join('')}</ul>
     <h3>숙소</h3>
     <ul class="list">${c.stays.map((s, i) => `<li><div><span class="tier">${esc(s.tier)}</span><b>${esc(s.name)}</b><div class="k">${esc(s.area)}</div></div>
-      <span class="p">${L.fmtYen(s.yen)}<small>${krw(s.yen)} / 1박·1실</small></span>
+      <span class="p">${won(s.yen)}<small>1박·1실</small></span>
       <button class="ib" data-act="stay" data-i="${i}" aria-label="${esc(s.name)} 일정에 추가">+</button></li>`).join('')}</ul>
     <p class="note">+ 를 누르면 이 도시의 첫날 일정에 추가돼요. 맛집·숙소는 예시 목록이니 방문 전 영업 정보를 확인하세요.</p>`;
 }
@@ -240,15 +243,15 @@ function drawPanel() {
 function drawBudget() {
   const rows = L.estimateBudget(plan, C), total = rows.reduce((a, r) => a + r.yen, 0);
   const nDays = plan.days.length;
-  $('budget-title').textContent = total ? `예산 ${L.fmtYen(total)} · 1인당 ${krw(total / plan.people)}` : '예산';
+  $('budget-title').textContent = total ? `예산 ${krw(total)} · 1인당 ${krw(total / plan.people)}` : '예산';
   $('btable').innerHTML = rows.map(r => `<tr><td><span class="sw" style="background:${COLORS[r.key]}"></span>${r.label}${r.manual ? '<span class="man">직접</span>' : ''}</td>
-    <td class="r">${L.fmtYen(r.yen)}</td><td class="r">${krw(r.yen)}</td>
+    <td class="r">${won(r.yen)}</td>
     <td class="r"><input type="number" min="0" step="1000" inputmode="numeric" data-ov="${r.key}" value="${r.manual ? r.yen : ''}" placeholder="${Math.round(r.auto).toLocaleString('ko-KR')}" aria-label="${r.label} 직접 입력"></td></tr>`).join('')
-    + `<tr class="tot"><td><b>합계</b></td><td class="r"><b>${L.fmtYen(total)}</b></td><td class="r"><b>${krw(total)}</b></td><td></td></tr>`;
+    + `<tr class="tot"><td><b>합계</b></td><td class="r">${won(total)}</td><td></td></tr>`;
   $('kpis').innerHTML = `
     <div class="kpi"><b>${plan.stops.length ? `${nDays - 1}박 ${nDays}일` : '—'}</b><span>${plan.stops.map(s => C[s.city].name).join(' → ') || '경로 없음'}</span></div>
-    <div class="kpi"><b>${krw(total)}</b><span class="krw">${L.fmtYen(total)} · ${plan.people}명 총예산</span></div>
-    <div class="kpi"><b>${krw(total / plan.people)}</b><span class="krw">1인당</span></div>`;
+    <div class="kpi"><b>${krw(total)}<small>${L.fmtYen(total)}</small></b><span class="krw">${plan.people}명 총예산</span></div>
+    <div class="kpi"><b>${krw(total / plan.people)}<small>${L.fmtYen(total / plan.people)}</small></b><span class="krw">1인당</span></div>`;
   drawDonut(rows, total);
 }
 const svgDonut = $('donut');
@@ -279,11 +282,11 @@ function drawDays() {
   $('days').innerHTML = plan.days.map((items, di) => {
     const city = info[di] && info[di].city ? C[info[di].city].name : '';
     const spend = items.reduce((a, it) => a + (it.yen || 0), 0);
-    return `<div class="day" data-day="${di}"><h3>Day ${di + 1} ${dateOf(di) ? `· ${dateOf(di)}` : ''}<small>${city}${spend ? ` · ${L.fmtYen(spend)}` : ''}</small></h3>
+    return `<div class="day" data-day="${di}"><h3>Day ${di + 1} ${dateOf(di) ? `· ${dateOf(di)}` : ''}<small>${city}${spend ? ` · ${krw(spend)}` : ''}</small></h3>
     <ul class="items">${items.map((it, ii) => `<li class="item" draggable="true" data-d="${di}" data-i="${ii}">
       <input class="tm" type="time" value="${it.time}" data-f="time" aria-label="시간">
       <span class="tt">${esc(it.title)}</span>
-      <div class="meta">${it.yen ? `<span>${L.fmtYen(it.yen)} · ${krw(it.yen)}</span>` : ''}<span class="sp"></span>
+      <div class="meta">${it.yen ? `${won(it.yen)}` : ''}<span class="sp"></span>
         <button class="ib" data-act="i-up" aria-label="위로" ${ii ? '' : 'disabled'}>▲</button>
         <button class="ib" data-act="i-dn" aria-label="아래로" ${ii < items.length - 1 ? '' : 'disabled'}>▼</button>
         <select data-act="i-day" aria-label="다른 날로 옮기기">${opts(di)}</select>

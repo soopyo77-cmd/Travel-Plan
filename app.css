@@ -4,10 +4,10 @@
    COLOUR and TYPE: 흰 바탕, 쪽빛(인디고) 주색, 도리이 주홍 강조, 바다 하늘색. Gothic A1.
    LAYOUT: 지도|도시 패널 → 예산 → 일정 → 준비물·공유, 600px 이하 한 줄. */
 :root{color-scheme:light dark;
-  --bg:light-dark(#ffffff,#0f151d);--ink:light-dark(#17202b,#e8edf3);--mut:light-dark(#566170,#9ba8b8);
-  --line:light-dark(#e2e6eb,#263140);--card:light-dark(#f5f7fa,#151d28);--alt:light-dark(#eef3f8,#121a24);
-  --ind:light-dark(#23408e,#94acf0);--ver:light-dark(#d93a24,#ff6d55);--sea:light-dark(#cfe5ef,#132a3b);
-  --land:light-dark(#fdfdf8,#2a394a);--coast:light-dark(#86a1b4,#4f6a82)}
+  --bg:light-dark(#ffffff,#0b0b0b);--ink:light-dark(#111111,#f2f2f2);--mut:light-dark(#707070,#9a9a9a);
+  --line:light-dark(#e6e6e6,#262626);--card:light-dark(#fafafa,#141414);--alt:light-dark(#f5f5f5,#101010);
+  --ind:light-dark(#111111,#f2f2f2);--ver:light-dark(#000000,#ffffff);--sea:light-dark(#ffffff,#0b0b0b);
+  --land:light-dark(#ffffff,#161616);--coast:light-dark(#9a9a9a,#5a5a5a)}
 :root{--btn-h:44px;--fz:1;--rad:1;--pad:1;--mapsz:100%;--maph:92vh;--donut:320px}
 .below{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);margin-top:18px}
 main{display:flex;flex-direction:column}
@@ -53,17 +53,17 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 #map.panning-ok{touch-action:none;cursor:grab}#map.panning-ok:active{cursor:grabbing}
 .pref{cursor:pointer;transform-box:fill-box;transform-origin:50% 60%;transition:transform .45s cubic-bezier(.34,1.8,.5,1)}
 .pref path{fill:var(--land);stroke:var(--coast);stroke-width:1;vector-effect:non-scaling-stroke;stroke-linejoin:round;transition:fill .2s}
-.pref.has path{fill:color-mix(in srgb,var(--ind) 12%,var(--land))}
-.pref.on path{fill:color-mix(in srgb,var(--ind) 30%,var(--land))}
-.pref:hover path{fill:color-mix(in srgb,var(--ver) 16%,var(--land))}
+.pref.has path{fill:color-mix(in srgb,var(--ink) 9%,var(--land))}
+.pref.on path{fill:color-mix(in srgb,var(--ink) 28%,var(--land))}
+.pref:hover path{fill:color-mix(in srgb,var(--ink) 16%,var(--land))}
 .pref.sel{transform:translateY(calc(-5px * var(--u,1))) scale(1.05);filter:drop-shadow(0 calc(8px * var(--u,1)) calc(5px * var(--u,1)) rgb(0 0 0/.3))}
-.pref.sel path{fill:color-mix(in srgb,var(--ver) 45%,var(--land));stroke:var(--ver);stroke-width:2}
+.pref.sel path{fill:var(--ink);stroke:var(--ink);stroke-width:2}
 .pref.pop{animation:spring .75s linear both}
 @keyframes spring{0%{transform:none;filter:none}18%{transform:translateY(calc(-13px * var(--u,1))) scale(1.12)}36%{transform:translateY(calc(-2px * var(--u,1))) scale(1.02)}52%{transform:translateY(calc(-8px * var(--u,1))) scale(1.08)}68%{transform:translateY(calc(-4px * var(--u,1))) scale(1.04)}84%{transform:translateY(calc(-6px * var(--u,1))) scale(1.06)}100%{transform:translateY(calc(-5px * var(--u,1))) scale(1.05);filter:drop-shadow(0 calc(8px * var(--u,1)) calc(5px * var(--u,1)) rgb(0 0 0/.3))}}
 .pref:focus{outline:none}.pref:focus-visible path{stroke:var(--ind);stroke-width:3}
 .plab{display:none;fill:var(--ink);font-weight:600;pointer-events:none;paint-order:stroke;stroke:var(--land);stroke-linejoin:round;transition:fill .2s}
-.plab.has{font-weight:800;fill:var(--ind)}.plab.sel{fill:var(--ver)}
-.pcity{font-weight:700;fill:var(--mut)}.plab.sel .pcity{fill:var(--ver)}
+.plab.has{font-weight:800;fill:var(--ink)}.plab.sel{fill:var(--bg);stroke:var(--ink)}
+.pcity{font-weight:700;fill:var(--mut)}.plab.sel .pcity{fill:var(--bg)}
 .zctl{position:absolute;top:10px;right:10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:flex-end;max-width:calc(100% - 20px)}
 .zb{font:inherit;font-weight:700;min-width:40px;height:40px;padding:0 10px;border-radius:calc(10px*var(--rad));border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;font-size:20px;box-shadow:0 2px 6px rgb(0 0 0/.12)}
 .zb.sm{font-size:13px}.zb:disabled{opacity:.45;cursor:default}.zb:hover:not(:disabled){border-color:var(--ind)}
@@ -74,7 +74,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 .rline{fill:none;stroke:var(--ver);stroke-width:3;vector-effect:non-scaling-stroke;pointer-events:none;stroke-dasharray:10 8;stroke-linecap:round}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
 .chip{font:inherit;font-size:calc(14px*var(--fz));min-height:calc(var(--btn-h)*.82);padding:4px 12px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
-.chip.on{border-color:var(--ind);color:var(--ind);font-weight:700}.chip.sel{background:var(--ver);border-color:var(--ver);color:#fff}
+.chip.on{border-color:var(--ind);color:var(--ind);font-weight:700}.chip.sel{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 .route{list-style:none;padding:0;margin:0;display:grid;gap:8px}
 .route li{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:calc(12px*var(--rad));padding:8px 10px}
 .route .nm{font-weight:800;flex:1 1 90px}.route .num{font-variant-numeric:tabular-nums;white-space:nowrap;min-width:3.2em;text-align:center}
@@ -84,14 +84,18 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 .panel{background:var(--card);border:1px solid var(--line);border-radius:calc(18px*var(--rad));padding:clamp(16px,2.4vw,28px)}
 .panel h2{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.panel h2 small{font-size:calc(16px*var(--fz));color:var(--mut);font-weight:600}
 .daily{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin:14px 0}
-.daily div{background:var(--bg);border-radius:calc(10px*var(--rad));padding:8px 10px}.daily span{font-size:calc(12px*var(--fz));color:var(--mut);display:block}
+.daily div{background:var(--bg);border-radius:calc(10px*var(--rad));padding:8px 10px}.daily div>span:not(.mny){font-size:calc(12px*var(--fz));color:var(--mut);display:block}
 .daily b{white-space:nowrap;font-variant-numeric:tabular-nums}
 .addcity{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 6px}
 .list{list-style:none;padding:0;margin:0 0 6px}
 .list li{display:flex;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
 .list li>div{flex:1}.list .k{font-size:calc(12px*var(--fz));color:var(--mut)}
 .list .p{white-space:nowrap;font-variant-numeric:tabular-nums;text-align:right;font-size:calc(14px*var(--fz))}
-.list .p small{display:block;color:var(--mut);font-size:calc(12px*var(--fz))}
+.list .p>small{display:block;color:var(--mut);font-size:calc(12px*var(--fz))}
+.list a.nm{font-weight:700;color:var(--ink);text-decoration:none}.list a.nm:hover{text-decoration:underline}
+.hrow{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.ext{font-size:calc(13px*var(--fz));font-weight:600;color:var(--mut)}
+.mny{display:inline-flex;flex-wrap:wrap;align-items:baseline;justify-content:flex-end;column-gap:6px;white-space:nowrap;font-variant-numeric:tabular-nums}.mny small{font-size:.78em;color:var(--mut);font-weight:500}
+.daily .mny{justify-content:flex-start}.kpi b small{font-size:.45em;color:var(--mut);font-weight:600;margin-left:8px}
 .tier{font-size:calc(12px*var(--fz));padding:1px 8px;border-radius:999px;background:var(--bg);border:1px solid var(--line);margin-right:4px}
 .bud{grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);align-items:center}
 .fig{position:relative;min-height:var(--donut)}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
@@ -164,7 +168,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 
 #map.zoomed .plab{display:inline}
 .mlab{display:none;fill:var(--ind);font-weight:800;pointer-events:none;paint-order:stroke;stroke:var(--land);stroke-linejoin:round}
-.mlab.major,.mlab.on,.mlab.sel{display:inline}.mlab.sel{fill:var(--ver)}
+.mlab.major,.mlab.on,.mlab.sel{display:inline}.mlab.sel{fill:var(--bg);stroke:var(--ink)}
 #map.zoomed .mlab{display:none}
 
 /* 확대 중에는 지도 영역 테두리를 보여 줘 범위를 알 수 있게 */
