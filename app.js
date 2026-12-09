@@ -91,6 +91,7 @@ function setVB(next) {
   const u = Math.max(vb.w / cw, vb.h / ch);
   svg.style.setProperty('--u', u.toFixed(4));
   svg.classList.toggle('zoomed', z >= 1.6);
+  svg.parentElement.classList.toggle('zoomed', z > 1.001);
   svg.classList.toggle('panning-ok', z > 1.001);
   // 도시 이름은 확대해도 점 옆에 붙어 있게 (오프셋을 화면 크기 기준으로)
   // 지역명: 지역 안쪽 여유 폭에 맞춰 글자 크기 (화면 9~16px), 두 줄이면 위로 반 줄
