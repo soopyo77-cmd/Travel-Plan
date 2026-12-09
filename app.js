@@ -278,18 +278,32 @@ const donutObs = new ResizeObserver(() => drawBudget());
 donutObs.observe(svgDonut);
 
 /* ---------- 일정표 ---------- */
+const hh = h => String(h).padStart(2, '0') + ':00';
+function itemHTML(it, di, ii) {
+  const q = it.qty || 1;
+  return `<li class="item" tabindex="0" data-d="${di}" data-i="${ii}" data-id="${esc(it.id)}" aria-label="${esc(it.title)}. 꾹 눌러 원하는 시간대로 끌거나 Alt+화살표로 옮기기">
+      <input class="tm" type="time" value="${it.time}" data-f="time" aria-label="시간">
+      <span class="tt">${esc(it.title)}</span>
+      <div class="meta">${it.yen ? won(it.yen * q) : ''}<span class="sp"></span>
+        ${q > 1 ? `<button class="ib" data-act="i-dec" aria-label="하나 빼기">−</button><span class="qty" aria-label="${q}개">×${q}</span><button class="ib" data-act="i-inc" aria-label="하나 더">+</button>` : ''}
+        <button class="ib x" data-act="i-rm" aria-label="삭제">✕</button></div></li>`;
+}
 function drawDays() {
   const info = L.buildDays(plan);
   $('days').innerHTML = plan.days.map((items, di) => {
     const city = info[di] && info[di].city ? C[info[di].city].name : '';
     const spend = items.reduce((a, it) => a + (it.yen || 0) * (it.qty || 1), 0);
+    // 시간대: 기본 07~22시, 그 밖의 시간 항목이 있으면 넓힘
+    const hours = items.filter(it => it.time).map(it => +it.time.slice(0, 2));
+    const lo = Math.min(7, ...hours), hi = Math.max(22, ...hours);
+    const slot = (h, label) => {
+      const inSlot = items.map((it, ii) => [it, ii]).filter(([it]) => (h === '' ? !it.time : it.time && +it.time.slice(0, 2) === h));
+      return `<div class="slot${h === '' ? ' none' : ''}${inSlot.length ? '' : ' vacant'}" data-h="${h}"><span class="hl">${label}</span><ul class="items">${inSlot.map(([it, ii]) => itemHTML(it, di, ii)).join('')}</ul></div>`;
+    };
+    let rows = slot('', '미정');
+    for (let h = lo; h <= hi; h++) rows += slot(h, hh(h));
     return `<div class="day" data-day="${di}"><h3>Day ${di + 1} ${dateOf(di) ? `· ${dateOf(di)}` : ''}<small>${city}${spend ? ` · ${krw(spend)}` : ''}</small></h3>
-    <ul class="items">${items.map((it, ii) => `<li class="item" tabindex="0" data-d="${di}" data-i="${ii}" aria-label="${esc(it.title)}. 꾹 눌러 끌거나 Alt+화살표로 옮기기">
-      <input class="tm" type="time" value="${it.time}" data-f="time" aria-label="시간">
-      <span class="tt">${esc(it.title)}</span>
-      <div class="meta">${it.yen ? won(it.yen * (it.qty || 1)) : ''}<span class="sp"></span>
-        ${(it.qty || 1) > 1 ? `<button class="ib" data-act="i-dec" aria-label="하나 빼기">−</button><span class="qty" aria-label="${it.qty}개">×${it.qty}</span><button class="ib" data-act="i-inc" aria-label="하나 더">+</button>` : ''}
-        <button class="ib x" data-act="i-rm" aria-label="삭제">✕</button></div></li>`).join('')}</ul>
+    <div class="tl">${rows}</div>
     <form class="addrow" data-add="${di}"><input placeholder="일정 추가 (예: 13:00 쇼핑)" maxlength="120" aria-label="Day ${di + 1} 일정 추가"><button class="btn">추가</button></form></div>`;
   }).join('');
 }
@@ -317,7 +331,7 @@ function addItemForCity(city, title, yen) {
   let di = info.findIndex(d => d.city === city); if (di < 0) di = 0;
   const same = p.days[di].find(it => it.title === title);
   if (same) { same.qty = Math.min(99, (same.qty || 1) + 1); commit(p); toast(`Day ${di + 1} · ${same.qty}개로 늘렸어요`); return; }
-  p.days[di].push({ id: L.uid(), time: '', title, note: '', yen, qty: 1 });
+  p.days[di].push({ id: L.uid(), time: '', title, note: '', yen, qty: 1 }); p.days[di] = L.sortDay(p.days[di]);
   commit(p); toast(`Day ${di + 1}에 추가했어요`);
 }
 function pickCity(id) { if (C[id]) { sel = id; selPref = C[id].pref; drawMap(true); drawPanel(); } }
@@ -455,12 +469,12 @@ days.addEventListener('click', e => {
 });
 days.addEventListener('change', e => {
   const pos = at(e.target); if (!pos) return; const [d, i] = pos;
-  if (e.target.dataset.f === 'time') { const p = clone(); p.days[d][i].time = e.target.value; commit(p); }
+  if (e.target.dataset.f === 'time') { const p = clone(); p.days[d][i].time = e.target.value; p.days[d] = L.sortDay(p.days[d]); commit(p); }
 });
 days.addEventListener('submit', e => {
   e.preventDefault(); const f = e.target.closest('[data-add]'); const inp = f.querySelector('input'); const raw = inp.value.trim(); if (!raw) return;
   const m = raw.match(/^(\d{1,2}):(\d{2})\s+(.+)$/);
-  const p = clone(); p.days[+f.dataset.add].push({ id: L.uid(), time: m ? m[1].padStart(2, '0') + ':' + m[2] : '', title: m ? m[3] : raw, note: '', yen: 0 });
+  const p = clone(), di = +f.dataset.add; p.days[di].push({ id: L.uid(), time: m ? m[1].padStart(2, '0') + ':' + m[2] : '', title: m ? m[3] : raw, note: '', yen: 0, qty: 1 }); p.days[di] = L.sortDay(p.days[di]);
   commit(p);
 });
 /* 꾹 눌러 끌기: 터치는 0.25초 누르고 있으면 들림, 마우스는 조금 움직이면 들림 */
@@ -490,8 +504,9 @@ function liftItem(st) {
 function moveGhost(st) {
   st.ghost.style.left = (st.x - st.dx) + 'px'; st.ghost.style.top = (st.y - st.dy) + 'px';
   const el = document.elementFromPoint(st.x, st.y); if (!el) return;
-  const day = el.closest('.day'); if (!day) return;
-  const list = day.querySelector('.items');
+  const slot = el.closest('.slot'); if (!slot) return;
+  days.querySelectorAll('.slot.target').forEach(x => x !== slot && x.classList.remove('target')); slot.classList.add('target');
+  const list = slot.querySelector('.items');
   const items = [...list.querySelectorAll('.item:not(.dragging)')];
   const before = items.find(it => { const r = it.getBoundingClientRect(); return st.y < r.top + r.height / 2; });
   if (before) list.insertBefore(st.ph, before); else list.appendChild(st.ph);
@@ -522,28 +537,47 @@ function endDrag(e, cancel) {
   if (!st.on) return;
   document.body.classList.remove('dragging-item');
   st.ghost.remove(); st.li.classList.remove('dragging');
-  const list = st.ph.parentElement, day = st.ph.closest('.day');
-  let to = st.from[0], idx = st.from[1];
-  if (!cancel && day) { to = +day.dataset.day; idx = [...list.children].filter(c => c === st.ph || (c.classList.contains('item') && !c.classList.contains('dragging'))).indexOf(st.ph); }
+  days.querySelectorAll('.slot.target').forEach(x => x.classList.remove('target'));
+  const slot = st.ph.closest('.slot'), day = st.ph.closest('.day');
+  let next = st.ph.nextElementSibling; while (next && next.classList.contains('dragging')) next = next.nextElementSibling;
   st.ph.remove();
-  if (to !== st.from[0] || idx !== st.from[1]) { commit(L.moveItem(plan, st.from[0], st.from[1], to, idx)); if (to !== st.from[0]) toast(`Day ${to + 1}로 옮겼어요`); }
+  if (cancel || !slot || !day) return;
+  const to = +day.dataset.day, h = slot.dataset.h === '' ? null : +slot.dataset.h;
+  const before = plan.days[st.from[0]][st.from[1]];
+  const p = L.placeItem(plan, st.from[0], st.from[1], to, h, next ? next.dataset.id : null);
+  const after = p.days[to].find(x => x.id === before.id);
+  if (to === st.from[0] && after.time === before.time && p.days[to].indexOf(after) === st.from[1]) return;
+  commit(p);
+  toast(`${to !== st.from[0] ? `Day ${to + 1} · ` : ''}${after.time || '시간 미정'}으로 옮겼어요`);
 }
 addEventListener('pointerup', e => endDrag(e, false));
 addEventListener('pointercancel', e => endDrag(e, true));
 days.addEventListener('contextmenu', e => { if (e.target.closest('.item') && !e.target.closest(NO_DRAG)) e.preventDefault(); });
-// 키보드: Alt+↑↓ 순서, Alt+←→ 다른 날
+// 키보드: Alt+↑↓ 한 시간 앞/뒤, Alt+←→ 다른 날 (같은 시간)
 days.addEventListener('keydown', e => {
   const li = e.target.closest('.item'); if (!li || e.target !== li || !e.altKey) return;
-  const d = +li.dataset.d, i = +li.dataset.i, n = plan.days.length;
-  let to = d, idx = i;
-  if (e.key === 'ArrowUp') idx = i - 1; else if (e.key === 'ArrowDown') idx = i + 1;
-  else if (e.key === 'ArrowLeft') { to = Math.max(0, d - 1); idx = plan.days[to].length; } else if (e.key === 'ArrowRight') { to = Math.min(n - 1, d + 1); idx = plan.days[to].length; }
-  else return;
+  const d = +li.dataset.d, i = +li.dataset.i, n = plan.days.length, it = plan.days[d][i];
+  if (!['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) return;
   e.preventDefault();
-  if (idx < 0 || (to === d && idx >= plan.days[d].length) || (to === d && idx === i)) return;
-  const id = plan.days[d][i].id;
-  commit(L.moveItem(plan, d, i, to, idx));
-  const again = [...days.querySelectorAll('.item')].find(x => plan.days[+x.dataset.d][+x.dataset.i]?.id === id); if (again) again.focus();
+  const p = clone();
+  let to = d;
+  if (e.key === 'ArrowLeft') to = Math.max(0, d - 1);
+  if (e.key === 'ArrowRight') to = Math.min(n - 1, d + 1);
+  const [x] = p.days[d].splice(i, 1);
+  if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+    const m = x.time ? +x.time.slice(0, 2) * 60 + +x.time.slice(3, 5) : 9 * 60 + (e.key === 'ArrowUp' ? 60 : -60);
+    const nm = Math.max(0, Math.min(23 * 60 + 59, m + (e.key === 'ArrowUp' ? -60 : 60)));
+    x.time = String(Math.floor(nm / 60)).padStart(2, '0') + ':' + String(nm % 60).padStart(2, '0');
+  }
+  p.days[to].push(x); p.days[to] = L.sortDay(p.days[to]);
+  commit(p);
+  const again = days.querySelector(`.item[data-id="${CSS.escape(it.id)}"]`); if (again) again.focus();
+});
+// 빈 시간대를 누르면 그 시간으로 일정 추가 칸 채우기
+days.addEventListener('click', e => {
+  const sl = e.target.closest('.slot'); if (!sl || e.target.closest('.item') || sl.dataset.h === '') return;
+  const inp = sl.closest('.day').querySelector('.addrow input');
+  inp.value = hh(+sl.dataset.h) + ' ' + inp.value.replace(/^\d{1,2}:\d{2}\s*/, ''); inp.focus();
 });
 
 $('checklist').addEventListener('change', e => { const id = e.target.dataset.chk; if (!id) return; const p = clone(); const c = p.checklist.find(x => x.id === id); if (c) c.done = e.target.checked; commit(p); });

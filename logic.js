@@ -83,6 +83,23 @@
     return { ...plan, days };
   }
 
+  /* 시간표: 시간 없는 항목이 맨 위, 나머지는 시간순 (같은 시간이면 원래 순서) */
+  const tkey = t => (t ? +t.slice(0, 2) * 60 + +t.slice(3, 5) : -1);
+  const sortDay = items => items.map((x, i) => [x, i]).sort((a, b) => tkey(a[0].time) - tkey(b[0].time) || a[1] - b[1]).map(a => a[0]);
+  /* 항목을 toDay의 hour 시간대로 옮김 (hour가 null이면 '시간 미정'). 같은 시간대로 옮기면 분은 그대로 */
+  function placeItem(plan, fromDay, fromIdx, toDay, hour, beforeId) {
+    const days = plan.days.map(d => d.slice());
+    if (!days[fromDay] || !days[toDay] || !days[fromDay][fromIdx]) return plan;
+    const it = { ...days[fromDay].splice(fromIdx, 1)[0] };
+    if (hour === null || hour === undefined) it.time = '';
+    else if (!(it.time && +it.time.slice(0, 2) === +hour)) it.time = String(hour).padStart(2, '0') + ':00';
+    let at = beforeId ? days[toDay].findIndex(x => x.id === beforeId) : -1;
+    if (at < 0) at = days[toDay].length;
+    days[toDay].splice(at, 0, it);
+    days[toDay] = sortDay(days[toDay]);
+    return { ...plan, days };
+  }
+
   /* 공유 코드: JSON → deflate-raw → base64url */
   async function pipe(bytes, Stream) {
     const s = new Blob([bytes]).stream().pipeThrough(new Stream('deflate-raw'));
@@ -110,6 +127,6 @@
   const fmtYen = y => '¥' + Math.round(y).toLocaleString('ko-KR');
   const fmtKrw = w => Math.round(w).toLocaleString('ko-KR') + '원';
 
-  const api = { CATS, uid, defaultPlan, normalizePlan, buildDays, syncDays, estimateBudget, moveItem, encodePlan, decodePlan, yenToKrw, fmtYen, fmtKrw };
+  const api = { CATS, uid, defaultPlan, normalizePlan, buildDays, syncDays, estimateBudget, moveItem, sortDay, placeItem, encodePlan, decodePlan, yenToKrw, fmtYen, fmtKrw };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.JTP = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

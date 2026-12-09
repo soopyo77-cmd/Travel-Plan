@@ -88,3 +88,16 @@ test('data: 12 cities with numeric costs', () => {
     assert.ok(c.eats.length >= 4 && c.stays.length === 3, id);
   }
 });
+
+test('placeItem drops into an hour slot and keeps the day sorted by time', () => {
+  const it = (id, time) => ({ id, title: id, time });
+  let p = plan({ days: [[it('a', '09:00'), it('b', '13:30')], [it('c', '')]] });
+  p = L.placeItem(p, 0, 1, 0, 8, null);            // b → 08:00
+  assert.deepEqual(p.days[0].map(x => x.id + x.time), ['b08:00', 'a09:00']);
+  p = L.placeItem(p, 0, 1, 0, 9, null);            // a stays in 9시 → minutes kept
+  assert.equal(p.days[0][1].time, '09:00');
+  p = L.placeItem(p, 1, 0, 0, 12, null);           // c from day 2 → 12:00
+  assert.deepEqual(p.days[0].map(x => x.id), ['b', 'a', 'c']);
+  p = L.placeItem(p, 0, 0, 0, null, null);         // b → 시간 미정 goes first
+  assert.deepEqual(p.days[0].map(x => x.id + x.time), ['b', 'a09:00', 'c12:00']);
+});
