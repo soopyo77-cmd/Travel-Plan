@@ -323,3 +323,15 @@ input[type=number]{-moz-appearance:textfield;appearance:textfield}
 .day h3 .dpick{margin-right:0}
 /* 모바일: 지도 확대 버튼 작게 */
 @media(max-width:600px){.zctl{top:6px;right:6px;gap:4px}.zb{min-width:30px;height:30px;padding:0 7px;font-size:16px;border-radius:calc(8px*var(--rad));box-shadow:0 1px 4px rgb(0 0 0/.12)}.zb.sm{font-size:11px}.zl{font-size:10px;padding:1px 6px}}
+/* 모바일: 대표음식·숙소·관광지를 탭으로 한 화면에 */
+.ctabs{display:none}
+@media(max-width:980px){
+.ctabs{display:flex;gap:4px;scroll-margin-top:76px;margin-top:14px;padding:4px;background:var(--alt);border-radius:calc(12px*var(--rad))}
+.ctabs button{flex:1;font:inherit;font-weight:700;font-size:calc(15px*var(--fz));min-height:40px;border:0;border-radius:calc(9px*var(--rad));background:none;color:var(--mut);cursor:pointer;transition:background .2s,color .2s,box-shadow .2s}
+.ctabs button.on{background:var(--bg);color:var(--ink);box-shadow:0 1px 4px rgb(0 0 0/.12)}
+.cols3{margin-top:8px}
+.cols3 .col{display:none}
+.cols3[data-show="eat"] [data-col="eat"],.cols3[data-show="stay"] [data-col="stay"],.cols3[data-show="sight"] [data-col="sight"]{display:block;animation:ctfade .25s ease}
+}
+@keyframes ctfade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.cols3 .col{animation:none!important}}
