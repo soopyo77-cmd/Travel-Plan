@@ -39,3 +39,10 @@ test('encode/decode roundtrip; bad code throws', () => {
   assert.throws(() => D.decodeDesign('JD1.@@@'), /디자인 코드를 읽을 수 없어요/);
   assert.throws(() => D.decodeDesign('JP1.abc'), /디자인 코드를 읽을 수 없어요/);
 });
+
+test('design code is found even with extra text around it', () => {
+  const d = D.normalizeDesign({ size: { btn: 50 } });
+  const code = D.encodeDesign(d);
+  assert.deepEqual(D.decodeDesign(`내 디자인: ${code} 입니다`), d);
+  assert.deepEqual(D.decodeDesign(code + code), d);
+});

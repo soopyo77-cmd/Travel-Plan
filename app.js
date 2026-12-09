@@ -637,6 +637,7 @@ $('sh-copy').addEventListener('click', () => copy($('sh-code').value, '코드를
 $('sh-summary').addEventListener('click', () => copy(summaryText(), '일정 요약을 복사했어요. 카톡에 붙여 넣으세요'));
 $('sh-load').addEventListener('click', async () => {
   const v = $('sh-in').value; if (!v.trim()) { toast('코드를 먼저 붙여 넣어 주세요'); return; }
+  if (!/JP1\./.test(v) && /JD1\./.test(v)) { toast('이건 디자인 코드예요. 오른쪽 아래 "디자인 설정" 맨 아래 칸에 붙여 넣어 주세요'); return; }
   let p; try { p = await L.decodePlan(v, C); } catch (e) { toast(e.message + '. 코드 전체가 복사됐는지 확인해 주세요.'); return; }
   if (await ask('지금 계획을 받은 계획으로 바꿀까요? 지금 계획은 사라져요.')) { commit(p); $('sh-in').value = ''; activeDay = 0; sel = plan.cities[0] || sel; selPref = C[sel].pref; render(); toast('계획을 불러왔어요'); window.scrollTo({ top: 0, behavior: 'smooth' }); }
 });

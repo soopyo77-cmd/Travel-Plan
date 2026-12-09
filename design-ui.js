@@ -96,8 +96,11 @@ $('ds-copy').addEventListener('click', async () => {
   try { await navigator.clipboard.writeText(code); toast('디자인 코드를 복사했어요'); } catch (e) { toast('아래 칸의 코드를 직접 복사해 주세요'); }
 });
 $('ds-apply').addEventListener('click', () => {
+  const v = $('ds-in').value;
+  if (!v.trim()) { toast('위 칸에 JD1. 로 시작하는 디자인 코드를 먼저 붙여 넣어 주세요'); $('ds-in').focus(); return; }
+  if (!/JD1\./.test(v) && /JP1\./.test(v)) { toast('이건 일정 공유 코드예요. 페이지 아래 "공유" 칸에 붙여 넣어 주세요'); return; }
   try { design = D.decodeDesign($('ds-in').value); apply(); build(); toast('디자인을 적용했어요'); }
-  catch (err) { toast(err.message); }
+  catch (err) { toast(err.message + '. 코드 전체가 복사됐는지 확인해 주세요'); }
 });
 $('ds-reset').addEventListener('click', () => { design = D.designDefaults(); apply(); build(); toast('기본 디자인으로 돌아왔어요'); });
 

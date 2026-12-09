@@ -61,7 +61,8 @@
   const encodeDesign = d => 'JD1.' + btoa(JSON.stringify(d)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   function decodeDesign(code) {
     try {
-      const m = String(code || '').replace(/\s+/g, '').match(/JD1\.([A-Za-z0-9_-]+)$/);
+      const parts = String(code || '').replace(/\s+/g, '').split('JD1.'); // 앞뒤에 다른 글자가 붙어도 마지막 코드를 읽음
+      const m = parts.length > 1 && parts[parts.length - 1].match(/^([A-Za-z0-9_-]+)/);
       if (!m) throw 0;
       return normalizeDesign(JSON.parse(atob(m[1].replace(/-/g, '+').replace(/_/g, '/'))));
     } catch (e) { throw new Error(ERR); }
