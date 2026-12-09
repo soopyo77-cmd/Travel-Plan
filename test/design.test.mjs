@@ -7,8 +7,8 @@ test('defaults produce base CSS vars', () => {
   const v = D.designVars(D.designDefaults());
   assert.equal(v['--btn-h'], '44px');
   assert.equal(v['--fz'], '1');
-  assert.equal(v['--mapc'], '52fr');
-  assert.equal(v['--panc'], '48fr');
+  assert.equal(v['--mapsz'], '100%');
+  assert.equal(v['--maph'], '92vh');
   assert.equal(v['--ind'], undefined); // 색은 기본값이면 테마 그대로
 });
 
@@ -20,7 +20,7 @@ test('out-of-range sizes are clamped, junk ignored', () => {
 });
 
 test('only #rrggbb colors accepted', () => {
-  const d = D.normalizeDesign({ colors: { ind: '#ff0000', ver: 'red', sea: 'url(x)', bg: '#ABCDEF' } });
+  const d = D.normalizeDesign({ colors: { ind: '#ff0000', ver: 'red', land: 'url(x)', bg: '#ABCDEF', sea: '#000000' } });
   assert.deepEqual(d.colors, { ind: '#ff0000', bg: '#abcdef' });
   assert.equal(D.designVars(d)['--ind'], '#ff0000');
 });

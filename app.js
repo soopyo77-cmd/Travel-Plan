@@ -68,7 +68,7 @@ function buildMap() {
   const plabels = PREFS.map(p => `<text class="plab" x="${p.lx}" y="${p.ly}" text-anchor="middle">${esc(p.ko)}</text>`).join('');
   const clabels = Object.keys(C).map(id => {
     const [x, y] = cityXY(id), [dx, dy, an] = C[id].label;
-    return `<g class="cmark" data-city="${id}"><circle cx="${x}" cy="${y}" r="5"/><text class="rlab" data-x="${x}" data-y="${y}" data-dx="${dx}" data-dy="${dy}" x="${x + dx}" y="${y + dy}" text-anchor="${an}">${C[id].name}</text></g>`;
+    return `<g class="cmark" data-city="${id}"><text class="rlab" data-x="${x}" data-y="${y}" data-dx="${dx}" data-dy="${dy}" x="${x + dx}" y="${y + dy}" text-anchor="${an}">${C[id].name}</text></g>`;
   }).join('');
   svg.innerHTML = `<rect class="inset" x="70" y="40" width="210" height="190" rx="14"/><text class="insetl" x="84" y="70">오키나와</text>
     <g id="m-prefs">${prefs}</g><polyline class="rline" id="m-route" points=""/><g id="m-plabels">${plabels}</g><g id="m-clabels">${clabels}</g>`;
@@ -142,7 +142,23 @@ function drawRoute() {
 }
 
 /* ---------- 도시 패널 ---------- */
+function drawCard() {
+  const city = cityOfPref(selPref), p = PREFS.find(x => x.iso === selPref);
+  if (!city) {
+    $('m-card').innerHTML = `<b>${esc(p.ko)}</b><span class="mc-sub">아직 정보가 없어요 · 가까운 도시</span>
+      <div class="mc-btns">${nearestCity(selPref).map(id => `<button class="btn sm" data-act="go-city" data-city="${id}">${C[id].name}</button>`).join('')}</div>`;
+    return;
+  }
+  const c = C[city], d = c.daily, stop = plan.stops.findIndex(s => s.city === city);
+  const per = d.food + d.transport + d.sights + d.shopping + d.hotel / 2;
+  $('m-card').innerHTML = `<b>${c.name} <small>${esc(p.ko)}</small></b>
+    <span class="mc-sub">1인 하루 약 ${L.fmtYen(per)} · ${krw(per)}</span>
+    <div class="mc-btns">${stop < 0 ? '<button class="btn sm primary" data-act="add-city">경로에 추가 (2박)</button>' : `<span class="mc-in">경로 ${stop + 1}번째 · ${plan.stops[stop].nights}박</span>`}
+    <button class="btn sm" data-act="more">맛집·숙소 보기 ↓</button></div>`;
+}
+
 function drawPanel() {
+  drawCard();
   if (!cityOfPref(selPref)) {
     const p = PREFS.find(x => x.iso === selPref), near = nearestCity(selPref);
     $('city-panel').innerHTML = `<h2>${esc(p.ko)}</h2>
@@ -321,6 +337,12 @@ $('z-reset').addEventListener('click', () => setVB({ ...M.BASE }));
 const mapObs = new ResizeObserver(() => setVB(vb));
 mapObs.observe(svg);
 $('z-fit').addEventListener('click', () => zoomToPref(selPref));
+$('m-card').addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  if (b.dataset.act === 'go-city') { pickCity(b.dataset.city); return; }
+  if (b.dataset.act === 'more') { $('city-panel').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+  if (b.dataset.act === 'add-city') { const p = clone(); p.stops.push({ city: sel, nights: 2 }); commit(p); toast(`${C[sel].name} 2박을 경로에 추가했어요`); }
+});
 $('city-chips').addEventListener('click', e => { const b = e.target.closest('[data-city]'); if (b) pickCity(b.dataset.city); });
 
 $('city-panel').addEventListener('click', e => {

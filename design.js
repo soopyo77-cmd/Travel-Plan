@@ -5,8 +5,8 @@
     { k: 'fs', label: '글자 크기', min: 13, max: 20, step: 1, def: 16, unit: 'px' },
     { k: 'rad', label: '모서리 둥글기', min: 0, max: 2.5, step: 0.25, def: 1, unit: '배' },
     { k: 'pad', label: '여백', min: 0.4, max: 1.8, step: 0.1, def: 1, unit: '배' },
-    { k: 'mapw', label: '지도 영역 너비', min: 30, max: 75, step: 1, def: 52, unit: '%' },
-    { k: 'maph', label: '지도 최대 높이', min: 40, max: 100, step: 2, def: 78, unit: '%' },
+    { k: 'mapsz', label: '지도 너비', min: 50, max: 100, step: 1, def: 100, unit: '%' },
+    { k: 'mapvh', label: '지도 최대 높이 (화면 대비)', min: 40, max: 100, step: 2, def: 92, unit: '%' },
     { k: 'donut', label: '예산 그래프 크기', min: 200, max: 520, step: 10, def: 320, unit: 'px' },
   ];
   const COLORS = [
@@ -16,7 +16,6 @@
     { k: 'ink', label: '글자', css: '--ink', light: '#17202b' },
     { k: 'ind', label: '주 색 (버튼·제목)', css: '--ind', light: '#23408e' },
     { k: 'ver', label: '강조색 (선택·경로)', css: '--ver', light: '#d93a24' },
-    { k: 'sea', label: '지도 바다', css: '--sea', light: '#cfe5ef' },
     { k: 'land', label: '지도 땅', css: '--land', light: '#fdfdf8' },
   ];
   const SECTIONS = [
@@ -53,7 +52,7 @@
   function designVars(d) {
     const s = d.size, v = {
       '--btn-h': s.btn + 'px', '--fz': String(s.fs / 16), '--rad': String(s.rad), '--pad': String(s.pad),
-      '--mapc': s.mapw + 'fr', '--panc': (100 - s.mapw) + 'fr', '--maph': s.maph + 'vh', '--donut': s.donut + 'px',
+      '--mapsz': s.mapsz + '%', '--maph': s.mapvh + 'vh', '--donut': s.donut + 'px',
     };
     COLORS.forEach(c => { if (d.colors[c.k]) v[c.css] = d.colors[c.k]; });
     return v;

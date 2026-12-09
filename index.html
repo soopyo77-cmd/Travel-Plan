@@ -19,40 +19,45 @@
     </div>
     <div class="kpis" id="kpis"></div>
   </div>
-  <form class="wrap settings" id="settings" autocomplete="off">
-    <label>출발일<input type="date" id="f-start"></label>
-    <label>인원<span class="step"><button type="button" data-step="-1" aria-label="인원 줄이기">−</button><input type="number" id="f-people" min="1" max="30" inputmode="numeric"><button type="button" data-step="1" aria-label="인원 늘리기">+</button></span></label>
-    <label>100엔 =<span class="unit"><input type="number" id="f-rate" step="0.1" min="1" inputmode="decimal">원</span></label>
-    <label>항공권 (1인 왕복)<span class="unit"><input type="number" id="f-flight" step="10000" min="0" inputmode="numeric">원</span></label>
-    <p class="hint">환율은 직접 입력해요. <a href="https://search.naver.com/search.naver?query=%EC%97%94%ED%99%94+%ED%99%98%EC%9C%A8" target="_blank" rel="noopener">오늘 엔화 환율 확인 ↗</a></p>
-  </form>
 </header>
 
 <main>
   <section class="band" id="explore">
-    <div class="wrap grid2">
-      <div class="mapcol">
-        <div class="map">
-          <svg id="map" viewBox="40 0 860 950" role="group" aria-label="일본 지도. 현을 눌러 선택, Ctrl+스크롤 또는 두 손가락으로 확대" tabindex="-1"></svg>
-          <div class="zctl" role="toolbar" aria-label="지도 확대">
-            <button class="zb" id="z-in" aria-label="확대">+</button><button class="zb" id="z-out" aria-label="축소">−</button>
-            <button class="zb sm" id="z-fit" aria-label="선택한 현으로 확대">선택 지역</button><button class="zb sm" id="z-reset" aria-label="전체 보기">전체</button>
-            <span class="zl" id="z-level">1.0배</span>
-          </div>
-          <div class="zhint" id="z-hint">Ctrl(⌘) + 스크롤로 확대해요</div>
-          <p class="src">지도: Natural Earth</p>
+    <div class="wrap">
+      <div class="mapwrap">
+      <div class="map">
+        <svg id="map" viewBox="40 0 860 950" role="group" aria-label="일본 지도. 현을 눌러 선택, Ctrl+스크롤 또는 두 손가락으로 확대" tabindex="-1"></svg>
+        <div class="zctl" role="toolbar" aria-label="지도 확대">
+          <button class="zb" id="z-in" aria-label="확대">+</button><button class="zb" id="z-out" aria-label="축소">−</button>
+          <button class="zb sm" id="z-fit" aria-label="선택한 현으로 확대">선택 지역</button><button class="zb sm" id="z-reset" aria-label="전체 보기">전체</button>
+          <span class="zl" id="z-level">1.0배</span>
         </div>
-        <div class="chips" id="city-chips" aria-label="도시 목록"></div>
-        <h3 class="mt">내 여행 경로</h3>
-        <ol class="route" id="route"></ol>
+        <div class="zhint" id="z-hint">Ctrl(⌘) + 스크롤로 확대해요</div>
+        <p class="src">지도: Natural Earth</p>
       </div>
-      <aside class="panel" id="city-panel" aria-live="polite"></aside>
+      <div class="mcard" id="m-card" aria-live="polite"></div>
+      </div>
+      <div class="chips" id="city-chips" aria-label="도시 목록"></div>
+      <div class="grid2 below">
+        <aside class="panel" id="city-panel" aria-live="polite"></aside>
+        <div>
+          <h3>내 여행 경로</h3>
+          <ol class="route" id="route"></ol>
+        </div>
+      </div>
     </div>
   </section>
 
   <section class="band" id="budget">
     <div class="wrap">
       <h2 id="budget-title">예산</h2>
+      <form class="settings" id="settings" autocomplete="off">
+        <label>출발일<input type="date" id="f-start"></label>
+        <label>인원<span class="step"><button type="button" data-step="-1" aria-label="인원 줄이기">−</button><input type="number" id="f-people" min="1" max="30" inputmode="numeric"><button type="button" data-step="1" aria-label="인원 늘리기">+</button></span></label>
+        <label>100엔 =<span class="unit"><input type="number" id="f-rate" step="0.1" min="1" inputmode="decimal">원</span></label>
+        <label>항공권 (1인 왕복)<span class="unit"><input type="number" id="f-flight" step="10000" min="0" inputmode="numeric">원</span></label>
+        <p class="hint">환율은 직접 입력해요. <a href="https://search.naver.com/search.naver?query=%EC%97%94%ED%99%94+%ED%99%98%EC%9C%A8" target="_blank" rel="noopener">오늘 엔화 환율 확인 ↗</a></p>
+      </form>
       <div class="grid2 bud">
         <div class="fig donut"><svg id="donut" aria-label="항목별 예산 비율"></svg></div>
         <div>
