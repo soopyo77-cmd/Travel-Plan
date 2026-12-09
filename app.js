@@ -203,7 +203,7 @@ function drawCard() {
   $('m-card').innerHTML = `<b>${c.name} <small>${esc(p.ko)}</small></b>
     <span class="mc-sub">1인 하루 약 ${won(per)}</span>
     <div class="mc-btns">${stop < 0 ? '<button class="btn sm primary" data-act="add-city">경로에 추가 (2박)</button>' : `<span class="mc-in">경로 ${stop + 1}번째 · ${plan.stops[stop].nights}박</span>`}
-    <button class="btn sm" data-act="more">맛집·숙소 보기 ↓</button></div>`;
+    <button class="btn sm" data-act="more">대표음식·숙소 보기 ↓</button></div>`;
 }
 
 function drawPanel() {
@@ -211,7 +211,7 @@ function drawPanel() {
   if (!cityOfPref(selPref)) {
     const p = PREFS.find(x => x.iso === selPref), near = nearestCity(selPref);
     $('city-panel').innerHTML = `<h2>${esc(p.ko)}</h2>
-      <p class="note">이 지역은 아직 맛집·숙소·경비 정보가 없어요. 가까운 도시를 기준으로 계획해 보세요.</p>
+      <p class="note">이 지역은 아직 대표음식·숙소·경비 정보가 없어요. 가까운 도시를 기준으로 계획해 보세요.</p>
       <div class="btns">${near.map(id => `<button class="btn" data-act="go-city" data-city="${id}">${C[id].name} 보기</button>`).join('')}</div>
       <p class="note">지도에서 진하게 칠해진 현이 정보가 있는 도시예요.</p>`;
     return;
@@ -228,15 +228,15 @@ function drawPanel() {
     <h3>하루 예상 경비</h3>
     <div class="daily">${cell('숙박 (2인 1실 1박)', d.hotel)}${cell('식비 (1인)', d.food)}${cell('교통 (1인)', d.transport)}${cell('관광 (1인)', d.sights)}${cell('1인 하루 합계*', per + d.hotel / 2)}</div>
     <p class="note">* 1인 하루 합계 = 숙박 절반 + 식비·교통·관광·쇼핑(${krw(d.shopping)}). 대략적인 추정치예요.</p>
-    <h3 class="hrow">맛집 <a class="ext" href="${gmap(c.name + ' 맛집')}" target="_blank" rel="noopener">구글지도에서 보기 ↗</a></h3>
+    <h3 class="hrow">대표음식 <a class="ext" href="${gmap(c.name + ' 맛집')}" target="_blank" rel="noopener">구글지도에서 맛집 찾기 ↗</a></h3>
     <ul class="list">${c.eats.slice(0, 5).map((e, i) => `<li><div><a class="nm" href="${gmap(e.name + ' ' + e.area + ' ' + c.ja)}" target="_blank" rel="noopener">${esc(e.name)} ↗</a><div class="k">${esc(e.area)} · ${esc(e.kind)}</div></div>
       <span class="p">${won(e.yen)}<small>1인</small></span>
       <button class="ib" data-act="eat" data-i="${i}" aria-label="${esc(e.name)} 일정에 추가">+</button></li>`).join('')}</ul>
-    <h3>숙소</h3>
-    <ul class="list">${c.stays.map((s, i) => `<li><div><span class="tier">${esc(s.tier)}</span><b>${esc(s.name)}</b><div class="k">${esc(s.area)}</div></div>
+    <h3 class="hrow">숙소 <a class="ext" href="${gmap(c.name + ' 호텔')}" target="_blank" rel="noopener">구글지도에서 숙소 찾기 ↗</a></h3>
+    <ul class="list">${c.stays.map((s, i) => `<li><div><span class="tier">${esc(s.tier)}</span><a class="nm" href="${gmap(s.area + ' ' + s.name + ' ' + c.ja)}" target="_blank" rel="noopener">${esc(s.name)} ↗</a><div class="k">${esc(s.area)}</div></div>
       <span class="p">${won(s.yen)}<small>1박·1실</small></span>
       <button class="ib" data-act="stay" data-i="${i}" aria-label="${esc(s.name)} 일정에 추가">+</button></li>`).join('')}</ul>
-    <p class="note">+ 를 누르면 이 도시의 첫날 일정에 추가돼요. 맛집·숙소는 예시 목록이니 방문 전 영업 정보를 확인하세요.</p>`;
+    <p class="note">+ 를 누르면 이 도시의 첫날 일정에 추가돼요. 이름을 누르면 구글지도에서 별점·후기를 볼 수 있어요. 금액은 대략적인 추정치예요.</p>`;
 }
 
 /* ---------- 예산 ---------- */
