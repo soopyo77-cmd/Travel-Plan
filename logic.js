@@ -31,7 +31,7 @@
     for (const [k] of CATS) if (ov[k] !== undefined && ov[k] !== '' && ov[k] !== null && Number.isFinite(Number(ov[k]))) p.overrides[k] = Math.max(0, Number(ov[k]));
     p.days = arr(r.days).map(d => arr(d).filter(i => i && typeof i === 'object').map(i => ({
       id: str(i.id, 40) || uid(), title: str(i.title), time: /^\d{2}:\d{2}$/.test(i.time) ? i.time : '',
-      note: str(i.note), yen: Math.max(0, num(i.yen)),
+      note: str(i.note), yen: Math.max(0, num(i.yen)), qty: Math.max(1, Math.min(99, Math.round(num(i.qty, 1)) || 1)),
     })));
     if (!p.days.length) p.days = [[]];
     p.checklist = arr(r.checklist).filter(c => c && typeof c.text === 'string' && c.text.trim())
@@ -58,14 +58,14 @@
     return { ...plan, days };
   }
 
+  /* 모든 금액은 1인 기준. 숙박은 2인 1실 방값의 절반 */
   function estimateBudget(plan, cities) {
-    const rooms = Math.ceil(plan.people / 2);
-    const t = { flight: (plan.flightKrw * plan.people) / plan.rate, stay: 0, food: 0, transport: 0, sights: 0, shopping: 0 };
+    const t = { flight: plan.flightKrw / plan.rate, stay: 0, food: 0, transport: 0, sights: 0, shopping: 0 };
     plan.stops.forEach((s, i) => {
       const c = cities[s.city]; if (!c) return;
       const days = s.nights + (i === plan.stops.length - 1 ? 1 : 0);
-      t.stay += s.nights * rooms * c.daily.hotel;
-      for (const k of ['food', 'transport', 'sights', 'shopping']) t[k] += days * plan.people * c.daily[k];
+      t.stay += s.nights * c.daily.hotel / 2;
+      for (const k of ['food', 'transport', 'sights', 'shopping']) t[k] += days * c.daily[k];
     });
     return CATS.map(([key, label]) => {
       const auto = key === 'flight' ? t[key] : Math.round(t[key]);

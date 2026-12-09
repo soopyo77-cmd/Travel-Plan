@@ -228,8 +228,8 @@ function drawPanel() {
       ? `<button class="btn primary" data-act="add-city">경로에 추가 (2박)</button>`
       : `<span>경로 ${stop + 1}번째 · <b>${plan.stops[stop].nights}박</b></span><button class="btn sm" data-act="rm-city">경로에서 빼기</button>`}</div>
     <h3>하루 예상 경비</h3>
-    <div class="daily">${cell('숙박 (2인 1실 1박)', d.hotel)}${cell('식비 (1인)', d.food)}${cell('교통 (1인)', d.transport)}${cell('관광 (1인)', d.sights)}${cell('1인 하루 합계*', per + d.hotel / 2)}</div>
-    <p class="note">* 1인 하루 합계 = 숙박 절반 + 식비·교통·관광. 대략적인 추정치예요.</p>
+    <div class="daily">${cell('숙박 (1박, 2인 1실 기준)', d.hotel / 2)}${cell('식비 (1인)', d.food)}${cell('교통 (1인)', d.transport)}${cell('관광 (1인)', d.sights)}${cell('하루 합계*', per + d.hotel / 2)}</div>
+    <p class="note">* 모든 금액은 1인 기준이에요. 숙박은 2인 1실 방값을 나눈 금액이고, 대략적인 추정치예요.</p>
     <h3 class="hrow">대표음식 <a class="ext" href="${gmap(c.name + ' 맛집')}" target="_blank" rel="noopener">구글지도에서 맛집 찾기 ↗</a></h3>
     <ul class="list">${c.eats.slice(0, 5).map((e, i) => `<li><div><a class="nm" href="${gmap(e.name + ' ' + e.area + ' ' + c.ja)}" target="_blank" rel="noopener">${esc(e.name)} ↗</a><div class="k">${esc(e.area)} · ${esc(e.kind)}</div></div>
       <span class="p">${won(e.yen)}<small>1인</small></span>
@@ -246,15 +246,14 @@ function drawPanel() {
 function drawBudget() {
   const rows = L.estimateBudget(plan, C), total = rows.reduce((a, r) => a + r.yen, 0);
   const nDays = plan.days.length;
-  $('budget-title').textContent = total ? `예산 ${krw(total)} · 1인당 ${krw(total / plan.people)}` : '예산';
+  $('budget-title').textContent = total ? `1인 예산 ${krw(total)}` : '예산';
   $('btable').innerHTML = rows.map(r => `<tr><td><span class="sw" style="background:${COLORS[r.key]}"></span>${r.label}${r.manual ? '<span class="man">직접</span>' : ''}</td>
     <td class="r">${won(r.yen)}</td>
     <td class="r"><input type="number" min="0" step="1000" inputmode="numeric" data-ov="${r.key}" value="${r.manual ? r.yen : ''}" placeholder="${Math.round(r.auto).toLocaleString('ko-KR')}" aria-label="${r.label} 직접 입력"></td></tr>`).join('')
     + `<tr class="tot"><td><b>합계</b></td><td class="r">${won(total)}</td><td></td></tr>`;
   $('kpis').innerHTML = `
     <div class="kpi"><b>${plan.stops.length ? `${nDays - 1}박 ${nDays}일` : '—'}</b><span>${plan.stops.map(s => C[s.city].name).join(' → ') || '경로 없음'}</span></div>
-    <div class="kpi"><b>${krw(total)}<small>${L.fmtYen(total)}</small></b><span class="krw">${plan.people}명 총예산</span></div>
-    <div class="kpi"><b>${krw(total / plan.people)}<small>${L.fmtYen(total / plan.people)}</small></b><span class="krw">1인당</span></div>`;
+    <div class="kpi"><b>${krw(total)}<small>${L.fmtYen(total)}</small></b><span class="krw">1인 총예산</span></div>`;
   drawDonut(rows, total);
 }
 const svgDonut = $('donut');
@@ -281,18 +280,15 @@ donutObs.observe(svgDonut);
 /* ---------- 일정표 ---------- */
 function drawDays() {
   const info = L.buildDays(plan);
-  const opts = di => info.map((d, j) => `<option value="${j}"${j === di ? ' selected' : ''}>Day ${j + 1}</option>`).join('');
   $('days').innerHTML = plan.days.map((items, di) => {
     const city = info[di] && info[di].city ? C[info[di].city].name : '';
-    const spend = items.reduce((a, it) => a + (it.yen || 0), 0);
+    const spend = items.reduce((a, it) => a + (it.yen || 0) * (it.qty || 1), 0);
     return `<div class="day" data-day="${di}"><h3>Day ${di + 1} ${dateOf(di) ? `· ${dateOf(di)}` : ''}<small>${city}${spend ? ` · ${krw(spend)}` : ''}</small></h3>
-    <ul class="items">${items.map((it, ii) => `<li class="item" draggable="true" data-d="${di}" data-i="${ii}">
+    <ul class="items">${items.map((it, ii) => `<li class="item" tabindex="0" data-d="${di}" data-i="${ii}" aria-label="${esc(it.title)}. 꾹 눌러 끌거나 Alt+화살표로 옮기기">
       <input class="tm" type="time" value="${it.time}" data-f="time" aria-label="시간">
       <span class="tt">${esc(it.title)}</span>
-      <div class="meta">${it.yen ? `${won(it.yen)}` : ''}<span class="sp"></span>
-        <button class="ib" data-act="i-up" aria-label="위로" ${ii ? '' : 'disabled'}>▲</button>
-        <button class="ib" data-act="i-dn" aria-label="아래로" ${ii < items.length - 1 ? '' : 'disabled'}>▼</button>
-        <select data-act="i-day" aria-label="다른 날로 옮기기">${opts(di)}</select>
+      <div class="meta">${it.yen ? won(it.yen * (it.qty || 1)) : ''}<span class="sp"></span>
+        ${(it.qty || 1) > 1 ? `<button class="ib" data-act="i-dec" aria-label="하나 빼기">−</button><span class="qty" aria-label="${it.qty}개">×${it.qty}</span><button class="ib" data-act="i-inc" aria-label="하나 더">+</button>` : ''}
         <button class="ib x" data-act="i-rm" aria-label="삭제">✕</button></div></li>`).join('')}</ul>
     <form class="addrow" data-add="${di}"><input placeholder="일정 추가 (예: 13:00 쇼핑)" maxlength="120" aria-label="Day ${di + 1} 일정 추가"><button class="btn">추가</button></form></div>`;
   }).join('');
@@ -310,7 +306,7 @@ function drawCheck() {
 }
 
 function render() {
-  $('f-start').value = plan.start; $('f-people').value = plan.people; $('f-rate').value = +(plan.rate * 100).toFixed(1); $('f-flight').value = plan.flightKrw || '';
+  $('f-start').value = plan.start; $('f-rate').value = +(plan.rate * 100).toFixed(1); $('f-flight').value = plan.flightKrw || '';
   $('sum-line').textContent = isSample ? '예시 계획(오사카·교토 4박 5일)이 열려 있어요. 지도에서 도시를 고르거나 "새 계획으로 시작"을 눌러 바꿔 보세요.' : '지도에서 도시를 고르고, 박수를 정하면 예산과 일정이 자동으로 채워져요.';
   drawMap(); drawRoute(); drawPanel(); drawBudget(); drawDays(); drawCheck();
 }
@@ -319,7 +315,9 @@ function render() {
 function addItemForCity(city, title, yen) {
   const p = clone(), info = L.buildDays(p);
   let di = info.findIndex(d => d.city === city); if (di < 0) di = 0;
-  p.days[di].push({ id: L.uid(), time: '', title, note: '', yen });
+  const same = p.days[di].find(it => it.title === title);
+  if (same) { same.qty = Math.min(99, (same.qty || 1) + 1); commit(p); toast(`Day ${di + 1} · ${same.qty}개로 늘렸어요`); return; }
+  p.days[di].push({ id: L.uid(), time: '', title, note: '', yen, qty: 1 });
   commit(p); toast(`Day ${di + 1}에 추가했어요`);
 }
 function pickCity(id) { if (C[id]) { sel = id; selPref = C[id].pref; drawMap(true); drawPanel(); } }
@@ -418,7 +416,7 @@ $('city-panel').addEventListener('click', e => {
   const p = clone(), c = C[sel], i = +b.dataset.i;
   if (b.dataset.act === 'add-city') { p.stops.push({ city: sel, nights: 2 }); commit(p); toast(`${c.name} 2박을 경로에 추가했어요`); }
   if (b.dataset.act === 'rm-city') { p.stops = p.stops.filter(s => s.city !== sel); commit(p); }
-  if (b.dataset.act === 'eat') addItemForCity(sel, `${c.eats[i].name} · ${c.eats[i].area}`, c.eats[i].yen * plan.people);
+  if (b.dataset.act === 'eat') addItemForCity(sel, `${c.eats[i].name} · ${c.eats[i].area}`, c.eats[i].yen);
   if (b.dataset.act === 'stay') { const h = hotelsOf(sel)[i]; addItemForCity(sel, `체크인 · ${h.name} (${h.area})`, 0); }
 });
 
@@ -433,11 +431,9 @@ $('route').addEventListener('click', e => {
 });
 
 $('settings').addEventListener('submit', e => e.preventDefault());
-$('settings').addEventListener('click', e => { const b = e.target.closest('[data-step]'); if (b) { const p = clone(); p.people += +b.dataset.step; commit(p); } });
 $('settings').addEventListener('change', e => {
   const p = clone(), v = e.target.value;
   if (e.target.id === 'f-start') p.start = v;
-  if (e.target.id === 'f-people') p.people = v;
   if (e.target.id === 'f-rate') { if (+v > 0) p.rate = +v / 100; else toast('환율은 0보다 커야 해요'); }
   if (e.target.id === 'f-flight') p.flightKrw = +v || 0;
   commit(p);
@@ -454,13 +450,11 @@ const at = el => { const li = el.closest('.item'); return li ? [+li.dataset.d, +
 days.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b || b.tagName === 'SELECT') return;
   const pos = at(b); if (!pos) return; const [d, i] = pos;
-  if (b.dataset.act === 'i-up') commit(L.moveItem(plan, d, i, d, i - 1));
-  if (b.dataset.act === 'i-dn') commit(L.moveItem(plan, d, i, d, i + 1));
+  if (b.dataset.act === 'i-inc' || b.dataset.act === 'i-dec') { const p = clone(), it = p.days[d][i]; it.qty = Math.max(1, Math.min(99, (it.qty || 1) + (b.dataset.act === 'i-inc' ? 1 : -1))); commit(p); }
   if (b.dataset.act === 'i-rm') { const p = clone(); p.days[d].splice(i, 1); commit(p); }
 });
 days.addEventListener('change', e => {
   const pos = at(e.target); if (!pos) return; const [d, i] = pos;
-  if (e.target.dataset.act === 'i-day') { const to = +e.target.value; commit(L.moveItem(plan, d, i, to, plan.days[to].length)); toast(`Day ${to + 1}로 옮겼어요`); }
   if (e.target.dataset.f === 'time') { const p = clone(); p.days[d][i].time = e.target.value; commit(p); }
 });
 days.addEventListener('submit', e => {
@@ -469,16 +463,87 @@ days.addEventListener('submit', e => {
   const p = clone(); p.days[+f.dataset.add].push({ id: L.uid(), time: m ? m[1].padStart(2, '0') + ':' + m[2] : '', title: m ? m[3] : raw, note: '', yen: 0 });
   commit(p);
 });
+/* 꾹 눌러 끌기: 터치는 0.25초 누르고 있으면 들림, 마우스는 조금 움직이면 들림 */
 let drag = null;
-days.addEventListener('dragstart', e => { const pos = at(e.target); if (!pos) return; drag = pos; e.target.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', pos.join(',')); } catch (x) {} });
-days.addEventListener('dragend', () => { drag = null; days.querySelectorAll('.dragging,.over').forEach(el => el.classList.remove('dragging', 'over')); });
-days.addEventListener('dragover', e => { const day = e.target.closest('.day'); if (!drag || !day) return; e.preventDefault(); days.querySelectorAll('.over').forEach(el => el !== day && el.classList.remove('over')); day.classList.add('over'); });
-days.addEventListener('drop', e => {
-  const day = e.target.closest('.day'); if (!drag || !day) return; e.preventDefault();
-  const to = +day.dataset.day, tgt = at(e.target);
-  let idx = tgt && tgt[0] === to ? tgt[1] : plan.days[to].length;
-  if (drag[0] === to && drag[1] < idx && !(tgt && tgt[0] === to)) idx--;
-  const from = drag; drag = null; commit(L.moveItem(plan, from[0], from[1], to, idx));
+const NO_DRAG = 'input,button,select,textarea,a';
+days.addEventListener('pointerdown', e => {
+  const li = e.target.closest('.item'); if (!li || e.target.closest(NO_DRAG) || e.button > 0) return;
+  const st = { li, id: e.pointerId, type: e.pointerType, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, from: [+li.dataset.d, +li.dataset.i], on: false };
+  if (st.type !== 'mouse') st.timer = setTimeout(() => liftItem(st), 250);
+  drag = st;
+});
+function liftItem(st) {
+  if (drag !== st || st.on) return;
+  st.on = true;
+  const r = st.li.getBoundingClientRect();
+  st.dx = st.x0 - r.left; st.dy = st.y0 - r.top;
+  st.ghost = st.li.cloneNode(true); st.ghost.classList.add('ghost'); st.ghost.removeAttribute('tabindex');
+  Object.assign(st.ghost.style, { width: r.width + 'px', left: r.left + 'px', top: r.top + 'px' });
+  document.body.appendChild(st.ghost);
+  st.li.classList.add('dragging');
+  st.ph = document.createElement('li'); st.ph.className = 'ph'; st.ph.style.height = r.height + 'px';
+  st.li.after(st.ph);
+  document.body.classList.add('dragging-item');
+  if (navigator.vibrate) try { navigator.vibrate(15); } catch (x) {}
+  moveGhost(st);
+}
+function moveGhost(st) {
+  st.ghost.style.left = (st.x - st.dx) + 'px'; st.ghost.style.top = (st.y - st.dy) + 'px';
+  const el = document.elementFromPoint(st.x, st.y); if (!el) return;
+  const day = el.closest('.day'); if (!day) return;
+  const list = day.querySelector('.items');
+  const items = [...list.querySelectorAll('.item:not(.dragging)')];
+  const before = items.find(it => { const r = it.getBoundingClientRect(); return st.y < r.top + r.height / 2; });
+  if (before) list.insertBefore(st.ph, before); else list.appendChild(st.ph);
+}
+function autoScroll(st) {
+  if (drag !== st || !st.on) return;
+  const edge = 70, v = st.y < edge ? -(edge - st.y) / 4 : st.y > innerHeight - edge ? (st.y - innerHeight + edge) / 4 : 0;
+  if (v) { scrollBy(0, v); moveGhost(st); }
+  requestAnimationFrame(() => autoScroll(st));
+}
+addEventListener('pointermove', e => {
+  const st = drag; if (!st || e.pointerId !== st.id) return;
+  st.x = e.clientX; st.y = e.clientY;
+  const far = Math.hypot(st.x - st.x0, st.y - st.y0);
+  if (!st.on) {
+    if (st.type === 'mouse' && far > 5) { liftItem(st); autoScroll(st); }
+    else if (st.type !== 'mouse' && far > 10) { clearTimeout(st.timer); drag = null; } // 그냥 스크롤
+    return;
+  }
+  if (!st.scrolling) { st.scrolling = true; autoScroll(st); }
+  moveGhost(st);
+});
+// 끄는 동안 화면이 같이 스크롤되지 않게
+addEventListener('touchmove', e => { if (drag && drag.on) e.preventDefault(); }, { passive: false });
+function endDrag(e, cancel) {
+  const st = drag; if (!st || (e && e.pointerId !== st.id)) return;
+  clearTimeout(st.timer); drag = null;
+  if (!st.on) return;
+  document.body.classList.remove('dragging-item');
+  st.ghost.remove(); st.li.classList.remove('dragging');
+  const list = st.ph.parentElement, day = st.ph.closest('.day');
+  let to = st.from[0], idx = st.from[1];
+  if (!cancel && day) { to = +day.dataset.day; idx = [...list.children].filter(c => c === st.ph || (c.classList.contains('item') && !c.classList.contains('dragging'))).indexOf(st.ph); }
+  st.ph.remove();
+  if (to !== st.from[0] || idx !== st.from[1]) { commit(L.moveItem(plan, st.from[0], st.from[1], to, idx)); if (to !== st.from[0]) toast(`Day ${to + 1}로 옮겼어요`); }
+}
+addEventListener('pointerup', e => endDrag(e, false));
+addEventListener('pointercancel', e => endDrag(e, true));
+days.addEventListener('contextmenu', e => { if (e.target.closest('.item') && !e.target.closest(NO_DRAG)) e.preventDefault(); });
+// 키보드: Alt+↑↓ 순서, Alt+←→ 다른 날
+days.addEventListener('keydown', e => {
+  const li = e.target.closest('.item'); if (!li || e.target !== li || !e.altKey) return;
+  const d = +li.dataset.d, i = +li.dataset.i, n = plan.days.length;
+  let to = d, idx = i;
+  if (e.key === 'ArrowUp') idx = i - 1; else if (e.key === 'ArrowDown') idx = i + 1;
+  else if (e.key === 'ArrowLeft') { to = Math.max(0, d - 1); idx = plan.days[to].length; } else if (e.key === 'ArrowRight') { to = Math.min(n - 1, d + 1); idx = plan.days[to].length; }
+  else return;
+  e.preventDefault();
+  if (idx < 0 || (to === d && idx >= plan.days[d].length) || (to === d && idx === i)) return;
+  const id = plan.days[d][i].id;
+  commit(L.moveItem(plan, d, i, to, idx));
+  const again = [...days.querySelectorAll('.item')].find(x => plan.days[+x.dataset.d][+x.dataset.i]?.id === id); if (again) again.focus();
 });
 
 $('checklist').addEventListener('change', e => { const id = e.target.dataset.chk; if (!id) return; const p = clone(); const c = p.checklist.find(x => x.id === id); if (c) c.done = e.target.checked; commit(p); });
@@ -491,7 +556,7 @@ $('chk-add').addEventListener('submit', e => { e.preventDefault(); const t = $('
 
 function summaryText() {
   const info = L.buildDays(plan), rows = L.estimateBudget(plan, C), total = rows.reduce((a, r) => a + r.yen, 0);
-  const lines = [`🗾 일본 여행 ${plan.days.length - 1}박 ${plan.days.length}일 (${plan.people}명)`, `경로: ${plan.stops.map(s => `${C[s.city].name} ${s.nights}박`).join(' → ') || '-'}`, `예산: ${krw(total)} (1인 ${krw(total / plan.people)}) · 100엔=${(plan.rate * 100).toFixed(1)}원`, ''];
+  const lines = [`🗾 일본 여행 ${plan.days.length - 1}박 ${plan.days.length}일 (금액은 1인 기준)`, `경로: ${plan.stops.map(s => `${C[s.city].name} ${s.nights}박`).join(' → ') || '-'}`, `1인 예산: ${krw(total)} · 100엔=${(plan.rate * 100).toFixed(1)}원`, ''];
   plan.days.forEach((items, i) => {
     lines.push(`[Day ${i + 1}${dateOf(i) ? ' ' + dateOf(i) : ''}${info[i] && info[i].city ? ' · ' + C[info[i].city].name : ''}]`);
     items.forEach(it => lines.push(`- ${it.time ? it.time + ' ' : ''}${it.title}`));

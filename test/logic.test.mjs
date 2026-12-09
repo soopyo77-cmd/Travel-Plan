@@ -7,18 +7,16 @@ const CITIES = require('../data.js');
 
 const plan = (o = {}) => L.normalizePlan({ ...L.defaultPlan(), ...o });
 
-test('budget: 2 people, Tokyo 3 nights = 3 nights x 1 room', () => {
-  const p = plan({ people: 2, stops: [{ city: 'tokyo', nights: 3 }] });
+test('budget is per person: Tokyo 3 nights = half a twin room x 3, food x 4 days', () => {
+  const p = plan({ people: 5, stops: [{ city: 'tokyo', nights: 3 }] });
   const b = L.estimateBudget(p, CITIES);
-  const stay = b.find(r => r.key === 'stay');
-  assert.equal(stay.yen, 3 * CITIES.tokyo.daily.hotel);
-  const food = b.find(r => r.key === 'food');
-  assert.equal(food.yen, 4 * 2 * CITIES.tokyo.daily.food); // 3 nights + 1 day
+  assert.equal(b.find(r => r.key === 'stay').yen, Math.round(3 * CITIES.tokyo.daily.hotel / 2));
+  assert.equal(b.find(r => r.key === 'food').yen, 4 * CITIES.tokyo.daily.food); // 3 nights + 1 day
 });
 
-test('budget: 3 people need 2 rooms', () => {
-  const p = plan({ people: 3, stops: [{ city: 'osaka', nights: 2 }] });
-  assert.equal(L.estimateBudget(p, CITIES).find(r => r.key === 'stay').yen, 2 * 2 * CITIES.osaka.daily.hotel);
+test('schedule items keep a quantity of at least 1', () => {
+  const p = plan({ days: [[{ title: 'a', qty: 3 }, { title: 'b' }, { title: 'c', qty: -2 }]] });
+  assert.deepEqual(p.days[0].map(i => i.qty), [3, 1, 1]);
 });
 
 test('people clamp and nights clamp', () => {
@@ -41,7 +39,7 @@ test('override empty string falls back to auto, number overrides', () => {
 
 test('flight is entered in KRW and converted to yen', () => {
   const p = plan({ people: 2, rate: 10, flightKrw: 300000 });
-  assert.equal(L.estimateBudget(p, CITIES).find(r => r.key === 'flight').yen, 60000);
+  assert.equal(L.estimateBudget(p, CITIES).find(r => r.key === 'flight').yen, 30000);
 });
 
 test('buildDays and syncDays keep items when a city is removed', () => {

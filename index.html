@@ -53,7 +53,6 @@
       <h2 id="budget-title">예산</h2>
       <form class="settings" id="settings" autocomplete="off">
         <label>출발일<input type="date" id="f-start"></label>
-        <label>인원<span class="step"><button type="button" data-step="-1" aria-label="인원 줄이기">−</button><input type="number" id="f-people" min="1" max="30" inputmode="numeric"><button type="button" data-step="1" aria-label="인원 늘리기">+</button></span></label>
         <label>100엔 =<span class="unit"><input type="number" id="f-rate" step="0.1" min="1" inputmode="decimal">원</span></label>
         <label>항공권 (1인 왕복)<span class="unit"><input type="number" id="f-flight" step="10000" min="0" inputmode="numeric">원</span></label>
         <p class="hint">환율은 직접 입력해요. <a href="https://search.naver.com/search.naver?query=%EC%97%94%ED%99%94+%ED%99%98%EC%9C%A8" target="_blank" rel="noopener">오늘 엔화 환율 확인 ↗</a></p>
@@ -74,7 +73,7 @@
   <section class="band" id="schedule">
     <div class="wrap">
       <h2>일정표</h2>
-      <p class="note">항목을 끌어서 다른 날로 옮기거나 ▲▼ 버튼으로 순서를 바꿔요. 휴대폰에서는 날짜 선택으로 옮길 수 있어요.</p>
+      <p class="note">항목을 꾹 눌러 끌면 순서와 날짜를 바꿀 수 있어요. 금액은 모두 1인 기준이에요. (키보드: 항목 선택 후 Alt + 화살표)</p>
       <div class="days" id="days"></div>
     </div>
   </section>
