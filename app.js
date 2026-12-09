@@ -201,7 +201,7 @@ function drawCard() {
     return;
   }
   const c = C[city], d = c.daily, stop = plan.stops.findIndex(s => s.city === city);
-  const per = d.food + d.transport + d.sights + d.shopping + d.hotel / 2;
+  const per = d.food + d.transport + d.sights + d.hotel / 2;
   $('m-card').innerHTML = `<b>${c.name} <small>${esc(p.ko)}</small></b>
     <span class="mc-sub">1인 하루 약 ${won(per)}</span>
     <div class="mc-btns">${stop < 0 ? '<button class="btn sm primary" data-act="add-city">경로에 추가 (2박)</button>' : `<span class="mc-in">경로 ${stop + 1}번째 · ${plan.stops[stop].nights}박</span>`}
@@ -219,7 +219,7 @@ function drawPanel() {
     return;
   }
   const c = C[sel], d = c.daily, stop = plan.stops.findIndex(s => s.city === sel);
-  const per = d.food + d.transport + d.sights + d.shopping;
+  const per = d.food + d.transport + d.sights;
   const cell = (k, y) => `<div><span>${k}</span>${won(y)}</div>`;
   $('city-panel').innerHTML = `
     <h2>${c.name} <small>${c.ja}</small></h2>
@@ -229,7 +229,7 @@ function drawPanel() {
       : `<span>경로 ${stop + 1}번째 · <b>${plan.stops[stop].nights}박</b></span><button class="btn sm" data-act="rm-city">경로에서 빼기</button>`}</div>
     <h3>하루 예상 경비</h3>
     <div class="daily">${cell('숙박 (2인 1실 1박)', d.hotel)}${cell('식비 (1인)', d.food)}${cell('교통 (1인)', d.transport)}${cell('관광 (1인)', d.sights)}${cell('1인 하루 합계*', per + d.hotel / 2)}</div>
-    <p class="note">* 1인 하루 합계 = 숙박 절반 + 식비·교통·관광·쇼핑(${krw(d.shopping)}). 대략적인 추정치예요.</p>
+    <p class="note">* 1인 하루 합계 = 숙박 절반 + 식비·교통·관광. 대략적인 추정치예요.</p>
     <h3 class="hrow">대표음식 <a class="ext" href="${gmap(c.name + ' 맛집')}" target="_blank" rel="noopener">구글지도에서 맛집 찾기 ↗</a></h3>
     <ul class="list">${c.eats.slice(0, 5).map((e, i) => `<li><div><a class="nm" href="${gmap(e.name + ' ' + e.area + ' ' + c.ja)}" target="_blank" rel="noopener">${esc(e.name)} ↗</a><div class="k">${esc(e.area)} · ${esc(e.kind)}</div></div>
       <span class="p">${won(e.yen)}<small>1인</small></span>
