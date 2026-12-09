@@ -299,3 +299,9 @@ body{word-break:keep-all;overflow-wrap:anywhere;line-break:strict}
 .cp-box .mny{align-self:flex-start}
 .cp-cv{white-space:nowrap;flex-wrap:wrap}
 @media(max-width:600px){.cp-cv .cv input{width:96px}}
+
+/* 숫자 칸 화살표 없애기 */
+input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+input[type=number]{-moz-appearance:textfield;appearance:textfield}
+.money,#f-rate{font-variant-numeric:tabular-nums}
+.btable input.money{text-align:right}

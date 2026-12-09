@@ -140,8 +140,9 @@
 
   const yenToKrw = (yen, rate) => Math.round(yen * rate);
   const fmtYen = y => '¥' + Math.round(y).toLocaleString('ko-KR');
-  const fmtKrw = w => Math.round(w).toLocaleString('ko-KR') + '원';
+  const r100 = w => Math.round(w / 100) * 100; // 원화는 100원 단위까지
+  const fmtKrw = w => r100(w).toLocaleString('ko-KR') + '원';
 
-  const api = { RATE, RATE_AT, CATS, cashPlan, uid, defaultPlan, normalizePlan, stopsOf, estimateBudget, moveItem, sortDay, placeItem, encodePlan, decodePlan, yenToKrw, fmtYen, fmtKrw };
+  const api = { RATE, RATE_AT, CATS, cashPlan, uid, defaultPlan, normalizePlan, stopsOf, estimateBudget, moveItem, sortDay, placeItem, encodePlan, decodePlan, yenToKrw, fmtYen, fmtKrw, r100 };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.JTP = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
