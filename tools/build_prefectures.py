@@ -63,6 +63,71 @@ def dp(pts, tol):
     return [p for p, k in zip(pts, keep) if k]
 
 
+def seg_dist2(px, py, a, b):
+    ax, ay = a
+    bx, by = b
+    dx, dy = bx - ax, by - ay
+    t = 0 if dx == dy == 0 else max(0, min(1, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy)))
+    qx, qy = ax + t * dx, ay + t * dy
+    return (px - qx) ** 2 + (py - qy) ** 2
+
+
+def signed_dist(px, py, ring):
+    """다각형 경계까지 거리 (안쪽이면 +, 바깥이면 -)"""
+    inside = False
+    best = float('inf')
+    n = len(ring)
+    for i in range(n):
+        a, b = ring[i], ring[i - 1]
+        if (a[1] > py) != (b[1] > py) and px < (b[0] - a[0]) * (py - a[1]) / (b[1] - a[1]) + a[0]:
+            inside = not inside
+        best = min(best, seg_dist2(px, py, a, b))
+    return (1 if inside else -1) * math.sqrt(best)
+
+
+def polylabel(ring, precision=0.3):
+    """Mapbox polylabel 방식: 다각형 안에서 경계와 가장 먼 점 (x, y, 거리)"""
+    import heapq
+    xs = [p[0] for p in ring]
+    ys = [p[1] for p in ring]
+    minx, miny, maxx, maxy = min(xs), min(ys), max(xs), max(ys)
+    size = min(maxx - minx, maxy - miny)
+    if size == 0:
+        return minx, miny, 0
+    h = size / 2
+    heap = []
+
+    def push(x, y, h):
+        d = signed_dist(x, y, ring)
+        heapq.heappush(heap, (-(d + h * math.sqrt(2)), d, x, y, h))
+
+    x = minx
+    while x < maxx:
+        y = miny
+        while y < maxy:
+            push(x + h, y + h, h)
+            y += size
+        x += size
+    # 시작 후보: 무게중심과 bbox 중심
+    best = (signed_dist((minx + maxx) / 2, (miny + maxy) / 2, ring), (minx + maxx) / 2, (miny + maxy) / 2)
+    cx = sum(xs) / len(xs)
+    cy = sum(ys) / len(ys)
+    dc = signed_dist(cx, cy, ring)
+    if dc > best[0]:
+        best = (dc, cx, cy)
+    while heap:
+        _, d, x, y, h = heapq.heappop(heap)
+        if d > best[0]:
+            best = (d, x, y)
+        if d + h * math.sqrt(2) - best[0] <= precision:
+            continue
+        h /= 2
+        for ox in (-h, h):
+            for oy in (-h, h):
+                push(x + ox, y + oy, h)
+    return best[1], best[2], max(best[0], 0)
+
+
 def main(src, dst):
     gj = json.load(open(src, encoding='utf-8'))
     out = []
@@ -90,19 +155,10 @@ def main(src, dst):
         rings.sort(key=area, reverse=True)
         rings = [rings[0]] + [r for r in rings[1:] if area(r) >= MIN_AREA]
         big = rings[0]
-        # 라벨 위치: 가장 큰 섬의 무게중심
-        A = cx = cy = 0.0
-        for i in range(len(big)):
-            x0, y0 = big[i]
-            x1, y1 = big[(i + 1) % len(big)]
-            c = x0 * y1 - x1 * y0
-            A += c
-            cx += (x0 + x1) * c
-            cy += (y0 + y1) * c
-        A /= 2
-        lx, ly = (cx / (6 * A), cy / (6 * A)) if A else big[0]
+        # 라벨 위치: 가장 큰 섬 안에서 경계와 가장 먼 점 (지역 '한가운데')
+        lx, ly, lr = polylabel(big)
         d = ''.join('M' + 'L'.join(f'{x:.1f},{y:.1f}' for x, y in r) + 'Z' for r in rings)
-        out.append({'iso': iso, 'ko': ko, 'd': d, 'lx': round(lx, 1), 'ly': round(ly, 1)})
+        out.append({'iso': iso, 'ko': ko, 'd': d, 'lx': round(lx, 1), 'ly': round(ly, 1), 'lr': round(lr, 1)})
     out.sort(key=lambda p: int(p['iso'][3:]))
     body = json.dumps(out, ensure_ascii=False, separators=(',', ':'))
     with open(dst, 'w', encoding='utf-8') as fh:

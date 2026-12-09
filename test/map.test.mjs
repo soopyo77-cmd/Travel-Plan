@@ -38,3 +38,17 @@ test('pan stays inside the map', () => {
   assert.equal(far.x, M.BASE.x); assert.equal(far.y, M.BASE.y);
   assert.deepEqual(M.panBy(M.BASE, 50, 50), M.BASE);
 });
+
+test('every prefecture label point sits inside the prefecture', () => {
+  for (const p of PREFS) {
+    assert.ok(M.parsePath(p.d).some(r => M.inside([p.lx, p.ly], r)), p.iso + ' ' + p.ko);
+    assert.ok(p.lr > 0, p.iso);
+  }
+});
+
+test('shortName drops 현/부 and 도쿄도 but keeps 홋카이도', () => {
+  assert.equal(M.shortName('가나가와현'), '가나가와');
+  assert.equal(M.shortName('오사카부'), '오사카');
+  assert.equal(M.shortName('도쿄도'), '도쿄');
+  assert.equal(M.shortName('홋카이도'), '홋카이도');
+});

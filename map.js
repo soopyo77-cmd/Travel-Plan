@@ -37,7 +37,8 @@
 
   const panBy = (vb, dx, dy) => clampVB({ ...vb, x: vb.x - dx, y: vb.y - dy });
   const zoomOf = vb => BASE.w / vb.w;
+  const shortName = ko => (ko === '홋카이도' ? ko : ko === '도쿄도' ? '도쿄' : ko.replace(/(현|부)$/, ''));
 
-  const api = { P, POK, BASE, MAX_Z, cityXY, parsePath, inside, clampVB, zoomAt, panBy, zoomOf };
+  const api = { P, POK, BASE, MAX_Z, cityXY, parsePath, inside, clampVB, zoomAt, panBy, zoomOf, shortName };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.JTPM = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

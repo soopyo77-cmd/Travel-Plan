@@ -61,14 +61,9 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 .pref.pop{animation:spring .75s linear both}
 @keyframes spring{0%{transform:none;filter:none}18%{transform:translateY(calc(-13px * var(--u,1))) scale(1.12)}36%{transform:translateY(calc(-2px * var(--u,1))) scale(1.02)}52%{transform:translateY(calc(-8px * var(--u,1))) scale(1.08)}68%{transform:translateY(calc(-4px * var(--u,1))) scale(1.04)}84%{transform:translateY(calc(-6px * var(--u,1))) scale(1.06)}100%{transform:translateY(calc(-5px * var(--u,1))) scale(1.05);filter:drop-shadow(0 calc(8px * var(--u,1)) calc(5px * var(--u,1)) rgb(0 0 0/.3))}}
 .pref:focus{outline:none}.pref:focus-visible path{stroke:var(--ind);stroke-width:3}
-.plab{display:none;font-size:calc(11px * var(--u,1));fill:var(--mut);pointer-events:none;paint-order:stroke;stroke:var(--land);stroke-width:calc(3px * var(--u,1))}
-#map.zoomed .plab{display:inline}
-.cmark{cursor:pointer}
-.cmark circle{r:calc(5px * var(--u,1));fill:var(--ind);stroke:var(--land);stroke-width:calc(2px / var(--z,1))}
-.cmark.sel circle{fill:var(--ver)}
-.rlab{font-size:calc(14px * var(--u,1));font-weight:800;fill:var(--ink);paint-order:stroke;stroke:var(--land);stroke-width:calc(5px * var(--u,1));stroke-linejoin:round}
-.cmark.sel .rlab{fill:var(--ver)}
-
+.plab{fill:var(--ink);font-weight:600;pointer-events:none;paint-order:stroke;stroke:var(--land);stroke-linejoin:round;transition:fill .2s}
+.plab.has{font-weight:800;fill:var(--ind)}.plab.sel{fill:var(--ver)}
+.pcity{font-weight:700;fill:var(--mut)}.plab.sel .pcity{fill:var(--ver)}
 .zctl{position:absolute;top:10px;right:10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:flex-end;max-width:calc(100% - 20px)}
 .zb{font:inherit;font-weight:700;min-width:40px;height:40px;padding:0 10px;border-radius:calc(10px*var(--rad));border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;font-size:20px;box-shadow:0 2px 6px rgb(0 0 0/.12)}
 .zb.sm{font-size:13px}.zb:disabled{opacity:.45;cursor:default}.zb:hover:not(:disabled){border-color:var(--ind)}
@@ -131,7 +126,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 .toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:calc(12px*var(--rad));opacity:0;pointer-events:none;transition:.25s;z-index:30;max-width:90vw}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 @media(max-width:860px){.grid2,.bud,.below{grid-template-columns:minmax(0,1fr)}.fig{min-height:min(var(--donut),340px)}}
-@media(max-width:600px){.cmark .rlab{display:none}.cmark.sel .rlab,.cmark.on .rlab,#map.zoomed .rlab{display:inline}table{font-size:calc(13px*var(--fz))}.btable th,.btable td{padding:6px 4px}.btable input{width:84px}.days{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:calc(13px*var(--fz))}.btable th,.btable td{padding:6px 4px}.btable input{width:84px}.days{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}.pref.pop{animation:none}}
 
 /* 디자인 설정 패널 */
