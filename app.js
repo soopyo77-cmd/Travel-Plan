@@ -182,12 +182,11 @@ function nearestCity(iso) {
 
 /* ---------- 경로 ---------- */
 function drawRoute() {
-  $('route').innerHTML = plan.stops.length ? plan.stops.map((s, i) => `<li>
+  $('route').innerHTML = plan.stops.length ? plan.stops.map((s, i) => `<li class="stop" tabindex="0" data-i="${i}" aria-label="${i + 1}번째 ${C[s.city].name}. 꾹 눌러 끌거나 Alt+화살표로 순서 바꾸기">
     <span class="nm">${i + 1}. ${C[s.city].name}</span>
     <button class="ib" data-act="n-" data-i="${i}" aria-label="${C[s.city].name} 1박 줄이기">−</button>
     <span class="num">${s.nights}박</span>
     <button class="ib" data-act="n+" data-i="${i}" aria-label="${C[s.city].name} 1박 늘리기">+</button>
-    <button class="ib" data-act="up" data-i="${i}" aria-label="앞으로" ${i ? '' : 'disabled'}>↑</button>
     <button class="ib x" data-act="rm" data-i="${i}" aria-label="${C[s.city].name} 경로에서 빼기">✕</button></li>`).join('')
     : '<li class="empty">아직 경로가 없어요. 지도에서 도시를 고르고 "경로에 추가"를 눌러 주세요.</li>';
 }
@@ -249,7 +248,7 @@ function drawBudget() {
   $('budget-title').textContent = total ? `1인 예산 ${krw(total)}` : '예산';
   $('btable').innerHTML = rows.map(r => `<tr><td><span class="sw" style="background:${COLORS[r.key]}"></span>${r.label}${r.manual ? '<span class="man">직접</span>' : ''}</td>
     <td class="r">${won(r.yen)}</td>
-    <td class="r"><input type="number" min="0" step="1000" inputmode="numeric" data-ov="${r.key}" value="${r.manual ? r.yen : ''}" placeholder="${Math.round(r.auto).toLocaleString('ko-KR')}" aria-label="${r.label} 직접 입력"></td></tr>`).join('')
+    <td class="r"><input type="number" min="0" step="10000" inputmode="numeric" data-ov="${r.key}" value="${r.manual ? Math.round(r.yen * plan.rate) : ''}" placeholder="${Math.round(r.auto * plan.rate).toLocaleString('ko-KR')}" aria-label="${r.label} 직접 입력 (원)"></td></tr>`).join('')
     + `<tr class="tot"><td><b>합계</b></td><td class="r">${won(total)}</td><td></td></tr>`;
   $('kpis').innerHTML = `
     <div class="kpi"><b>${plan.stops.length ? `${nDays - 1}박 ${nDays}일` : '—'}</b><span>${plan.stops.map(s => C[s.city].name).join(' → ') || '경로 없음'}</span></div>
@@ -304,7 +303,7 @@ function drawDays() {
     for (let h = lo; h <= hi; h++) rows += slot(h, hh(h));
     return `<div class="day" data-day="${di}"><h3>Day ${di + 1} ${dateOf(di) ? `· ${dateOf(di)}` : ''}<small>${city}${spend ? ` · ${krw(spend)}` : ''}</small></h3>
     <div class="tl">${rows}</div>
-    <form class="addrow" data-add="${di}"><input placeholder="일정 추가 (예: 13:00 쇼핑)" maxlength="120" aria-label="Day ${di + 1} 일정 추가"><button class="btn">추가</button></form></div>`;
+    <form class="addrow" data-add="${di}"><input placeholder="일정 추가 (예: 13:00 라멘 1200엔)" maxlength="120" aria-label="Day ${di + 1} 일정 추가"><button class="btn">추가</button></form></div>`;
   }).join('');
 }
 
@@ -314,8 +313,8 @@ function drawCheck() {
   $('chk-bar').style.width = list.length ? (done / list.length * 100) + '%' : '0';
   $('chk-count').textContent = list.length ? `${list.length}개 중 ${done}개 준비 완료` : '준비물이 비어 있어요.';
   const groups = [...new Set(list.map(c => c.group))];
-  $('checklist').innerHTML = groups.map(g => `<div class="cgroup"><h3>${esc(g)}</h3>${list.filter(c => c.group === g).map(c =>
-    `<div class="citem${c.done ? ' done' : ''}"><label><input type="checkbox" data-chk="${esc(c.id)}"${c.done ? ' checked' : ''}>${esc(c.text)}</label><button class="ib x" data-chk-rm="${esc(c.id)}" aria-label="${esc(c.text)} 삭제">✕</button></div>`).join('')}</div>`).join('')
+  $('checklist').innerHTML = groups.map(g => `<div class="cgroup" data-g="${esc(g)}"><h3>${esc(g)}</h3><div class="clist">${list.filter(c => c.group === g).map(c =>
+    `<div class="citem${c.done ? ' done' : ''}" tabindex="0" data-id="${esc(c.id)}"><span class="grip" aria-hidden="true">⋮⋮</span><label><input type="checkbox" data-chk="${esc(c.id)}"${c.done ? ' checked' : ''}>${esc(c.text)}</label><button class="ib x" data-chk-rm="${esc(c.id)}" aria-label="${esc(c.text)} 삭제">✕</button></div>`).join('')}</div></div>`).join('')
     + (list.length ? '' : '<button class="btn" id="chk-defaults">기본 준비물 넣기</button>');
 }
 
@@ -439,23 +438,31 @@ $('route').addEventListener('click', e => {
   const p = clone(), i = +b.dataset.i, s = p.stops[i]; if (!s) return;
   if (b.dataset.act === 'n+') s.nights = Math.min(30, s.nights + 1);
   if (b.dataset.act === 'n-') s.nights = Math.max(0, s.nights - 1);
-  if (b.dataset.act === 'up' && i) [p.stops[i - 1], p.stops[i]] = [p.stops[i], p.stops[i - 1]];
   if (b.dataset.act === 'rm') p.stops.splice(i, 1);
   commit(p);
 });
 
 $('settings').addEventListener('submit', e => e.preventDefault());
+/* 환전 계산: 한쪽을 넣으면 다른 쪽이 자동으로 */
+function convert(from) {
+  const k = $('cv-krw'), y = $('cv-yen');
+  if (from === 'yen') k.value = y.value === '' ? '' : Math.round(+y.value * plan.rate);
+  else y.value = k.value === '' ? '' : Math.round(+k.value / plan.rate);
+}
+$('cv-krw').addEventListener('input', () => convert('krw'));
+$('cv-yen').addEventListener('input', () => convert('yen'));
 $('settings').addEventListener('change', e => {
+  if (e.target.id && e.target.id.startsWith('cv-')) return;
   const p = clone(), v = e.target.value;
   if (e.target.id === 'f-start') p.start = v;
-  if (e.target.id === 'f-rate') { if (+v > 0) p.rate = +v / 100; else toast('환율은 0보다 커야 해요'); }
+  if (e.target.id === 'f-rate') { if (+v > 0) { p.rate = +v / 100; setTimeout(() => convert('krw')); } else toast('환율은 0보다 커야 해요'); }
   if (e.target.id === 'f-flight') p.flightKrw = +v || 0;
   commit(p);
 });
 
 $('btable').addEventListener('change', e => {
   const k = e.target.dataset.ov; if (!k) return;
-  const p = clone(); if (e.target.value === '') delete p.overrides[k]; else p.overrides[k] = +e.target.value;
+  const p = clone(); if (e.target.value === '') delete p.overrides[k]; else p.overrides[k] = Math.max(0, +e.target.value) / plan.rate; // 원으로 받아 엔으로 저장
   commit(p);
 });
 
@@ -474,85 +481,80 @@ days.addEventListener('change', e => {
 days.addEventListener('submit', e => {
   e.preventDefault(); const f = e.target.closest('[data-add]'); const inp = f.querySelector('input'); const raw = inp.value.trim(); if (!raw) return;
   const m = raw.match(/^(\d{1,2}):(\d{2})\s+(.+)$/);
-  const p = clone(), di = +f.dataset.add; p.days[di].push({ id: L.uid(), time: m ? m[1].padStart(2, '0') + ':' + m[2] : '', title: m ? m[3] : raw, note: '', yen: 0, qty: 1 }); p.days[di] = L.sortDay(p.days[di]);
-  commit(p);
-});
-/* 꾹 눌러 끌기: 터치는 0.25초 누르고 있으면 들림, 마우스는 조금 움직이면 들림 */
-let drag = null;
-const NO_DRAG = 'input,button,select,textarea,a';
-days.addEventListener('pointerdown', e => {
-  const li = e.target.closest('.item'); if (!li || e.target.closest(NO_DRAG) || e.button > 0) return;
-  const st = { li, id: e.pointerId, type: e.pointerType, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, from: [+li.dataset.d, +li.dataset.i], on: false };
-  if (st.type !== 'mouse') st.timer = setTimeout(() => liftItem(st), 250);
-  drag = st;
-});
-function liftItem(st) {
-  if (drag !== st || st.on) return;
-  st.on = true;
-  const r = st.li.getBoundingClientRect();
-  st.dx = st.x0 - r.left; st.dy = st.y0 - r.top;
-  st.ghost = st.li.cloneNode(true); st.ghost.classList.add('ghost'); st.ghost.removeAttribute('tabindex');
-  Object.assign(st.ghost.style, { width: r.width + 'px', left: r.left + 'px', top: r.top + 'px' });
-  document.body.appendChild(st.ghost);
-  st.li.classList.add('dragging');
-  st.ph = document.createElement('li'); st.ph.className = 'ph'; st.ph.style.height = r.height + 'px';
-  st.li.after(st.ph);
-  document.body.classList.add('dragging-item');
-  if (navigator.vibrate) try { navigator.vibrate(15); } catch (x) {}
-  moveGhost(st);
-}
-function moveGhost(st) {
-  st.ghost.style.left = (st.x - st.dx) + 'px'; st.ghost.style.top = (st.y - st.dy) + 'px';
-  const el = document.elementFromPoint(st.x, st.y); if (!el) return;
-  const slot = el.closest('.slot'); if (!slot) return;
-  days.querySelectorAll('.slot.target').forEach(x => x !== slot && x.classList.remove('target')); slot.classList.add('target');
-  const list = slot.querySelector('.items');
-  const items = [...list.querySelectorAll('.item:not(.dragging)')];
-  const before = items.find(it => { const r = it.getBoundingClientRect(); return st.y < r.top + r.height / 2; });
-  if (before) list.insertBefore(st.ph, before); else list.appendChild(st.ph);
-}
-function autoScroll(st) {
-  if (drag !== st || !st.on) return;
-  const edge = 70, v = st.y < edge ? -(edge - st.y) / 4 : st.y > innerHeight - edge ? (st.y - innerHeight + edge) / 4 : 0;
-  if (v) { scrollBy(0, v); moveGhost(st); }
-  requestAnimationFrame(() => autoScroll(st));
-}
-addEventListener('pointermove', e => {
-  const st = drag; if (!st || e.pointerId !== st.id) return;
-  st.x = e.clientX; st.y = e.clientY;
-  const far = Math.hypot(st.x - st.x0, st.y - st.y0);
-  if (!st.on) {
-    if (st.type === 'mouse' && far > 5) { liftItem(st); autoScroll(st); }
-    else if (st.type !== 'mouse' && far > 10) { clearTimeout(st.timer); drag = null; } // 그냥 스크롤
-    return;
+  let title = m ? m[3] : raw, yen = 0;
+  // 끝에 "1200엔", "¥1200", "15000원"을 쓰면 금액으로 (원은 환율로 엔화 계산)
+  const money = title.match(/\s*(?:[¥￥]\s*([\d,]+)|([\d,]+)\s*(엔|円|원))\s*$/);
+  if (money && title.slice(0, money.index).trim()) {
+    const n = +(money[1] || money[2]).replace(/,/g, '');
+    yen = money[3] === '원' ? n / plan.rate : n;
+    title = title.slice(0, money.index).trim();
   }
-  if (!st.scrolling) { st.scrolling = true; autoScroll(st); }
-  moveGhost(st);
-});
-// 끄는 동안 화면이 같이 스크롤되지 않게
-addEventListener('touchmove', e => { if (drag && drag.on) e.preventDefault(); }, { passive: false });
-function endDrag(e, cancel) {
-  const st = drag; if (!st || (e && e.pointerId !== st.id)) return;
-  clearTimeout(st.timer); drag = null;
-  if (!st.on) return;
-  document.body.classList.remove('dragging-item');
-  st.ghost.remove(); st.li.classList.remove('dragging');
-  days.querySelectorAll('.slot.target').forEach(x => x.classList.remove('target'));
-  const slot = st.ph.closest('.slot'), day = st.ph.closest('.day');
-  let next = st.ph.nextElementSibling; while (next && next.classList.contains('dragging')) next = next.nextElementSibling;
-  st.ph.remove();
-  if (cancel || !slot || !day) return;
-  const to = +day.dataset.day, h = slot.dataset.h === '' ? null : +slot.dataset.h;
-  const before = plan.days[st.from[0]][st.from[1]];
-  const p = L.placeItem(plan, st.from[0], st.from[1], to, h, next ? next.dataset.id : null);
-  const after = p.days[to].find(x => x.id === before.id);
-  if (to === st.from[0] && after.time === before.time && p.days[to].indexOf(after) === st.from[1]) return;
+  const p = clone(), di = +f.dataset.add; p.days[di].push({ id: L.uid(), time: m ? m[1].padStart(2, '0') + ':' + m[2] : '', title, note: '', yen: Math.round(yen), qty: 1 }); p.days[di] = L.sortDay(p.days[di]);
   commit(p);
-  toast(`${to !== st.from[0] ? `Day ${to + 1} · ` : ''}${after.time || '시간 미정'}으로 옮겼어요`);
+});
+/* 꾹 눌러 끌기: 일정 → 원하는 날짜·시간대로 */
+const sortable = window.JTPSortable;
+sortable(days, {
+  item: '.item',
+  zone: el => el.closest('.slot')?.querySelector('.items'),
+  mark: list => list.closest('.slot'),
+  drop({ el, list, next, cancel }) {
+    const slot = list && list.closest('.slot'), day = list && list.closest('.day');
+    if (cancel || !slot || !day) return;
+    const fd = +el.dataset.d, fi = +el.dataset.i, to = +day.dataset.day, h = slot.dataset.h === '' ? null : +slot.dataset.h;
+    const before = plan.days[fd][fi];
+    const p = L.placeItem(plan, fd, fi, to, h, next ? next.dataset.id : null);
+    const after = p.days[to].find(x => x.id === before.id);
+    if (to === fd && after.time === before.time && p.days[to].indexOf(after) === fi) return;
+    commit(p);
+    toast(`${to !== fd ? `Day ${to + 1} · ` : ''}${after.time || '시간 미정'}으로 옮겼어요`);
+  },
+});
+/* 경로 순서 */
+sortable($('route'), {
+  item: 'li.stop',
+  zone: el => el.closest('#route'),
+  drop({ el, next, cancel }) {
+    if (cancel) return;
+    const from = +el.dataset.i; let to = next ? +next.dataset.i : plan.stops.length;
+    if (from < to) to--;
+    if (from === to) return;
+    const p = clone(); const [s] = p.stops.splice(from, 1); p.stops.splice(to, 0, s); commit(p);
+  },
+});
+$('route').addEventListener('keydown', e => {
+  const li = e.target.closest('li.stop'); if (!li || e.target !== li || !e.altKey || !['ArrowUp', 'ArrowDown'].includes(e.key)) return;
+  e.preventDefault();
+  const i = +li.dataset.i, j = i + (e.key === 'ArrowUp' ? -1 : 1); if (j < 0 || j >= plan.stops.length) return;
+  const p = clone(); [p.stops[i], p.stops[j]] = [p.stops[j], p.stops[i]]; commit(p);
+  $('route').querySelector(`li.stop[data-i="${j}"]`)?.focus();
+});
+/* 준비물: 순서와 묶음 바꾸기 */
+function moveCheck(id, group, beforeId) {
+  const p = clone(), i = p.checklist.findIndex(c => c.id === id); if (i < 0) return;
+  const [c] = p.checklist.splice(i, 1); c.group = group;
+  let at = beforeId ? p.checklist.findIndex(x => x.id === beforeId) : -1;
+  if (at < 0) { const last = p.checklist.map(x => x.group).lastIndexOf(group); at = last < 0 ? p.checklist.length : last + 1; }
+  p.checklist.splice(at, 0, c); commit(p);
 }
-addEventListener('pointerup', e => endDrag(e, false));
-addEventListener('pointercancel', e => endDrag(e, true));
-days.addEventListener('contextmenu', e => { if (e.target.closest('.item') && !e.target.closest(NO_DRAG)) e.preventDefault(); });
+sortable($('checklist'), {
+  item: '.citem',
+  zone: el => el.closest('.cgroup')?.querySelector('.clist'),
+  mark: list => list.closest('.cgroup'),
+  drop({ el, list, next, cancel }) {
+    if (cancel || !list) return;
+    moveCheck(el.dataset.id, list.closest('.cgroup').dataset.g, next ? next.dataset.id : null);
+  },
+});
+$('checklist').addEventListener('keydown', e => {
+  const row = e.target.closest('.citem'); if (!row || e.target !== row || !e.altKey || !['ArrowUp', 'ArrowDown'].includes(e.key)) return;
+  e.preventDefault();
+  const l = plan.checklist, i = l.findIndex(c => c.id === row.dataset.id), j = i + (e.key === 'ArrowUp' ? -1 : 1);
+  if (j < 0 || j >= l.length) return;
+  const p = clone(); const [c] = p.checklist.splice(i, 1); c.group = l[j].group; p.checklist.splice(j, 0, c); commit(p);
+  $('checklist').querySelector(`.citem[data-id="${CSS.escape(c.id)}"]`)?.focus();
+});
+
 // 키보드: Alt+↑↓ 한 시간 앞/뒤, Alt+←→ 다른 날 (같은 시간)
 days.addEventListener('keydown', e => {
   const li = e.target.closest('.item'); if (!li || e.target !== li || !e.altKey) return;

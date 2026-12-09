@@ -115,7 +115,6 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 .item{background:var(--bg);border:1px solid var(--line);border-radius:calc(10px*var(--rad));padding:8px;display:grid;grid-template-columns:auto 1fr;gap:4px 8px;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .item:focus-visible{outline:3px solid color-mix(in srgb,var(--ink) 40%,transparent);outline-offset:1px}
 .item.dragging{opacity:0;height:0;min-height:0;padding:0;border:0;margin:0;overflow:hidden;pointer-events:none}
-.item.ghost{position:fixed;z-index:40;margin:0;pointer-events:none;cursor:grabbing;box-shadow:0 12px 30px rgb(0 0 0/.22);transform:rotate(1.5deg) scale(1.02);list-style:none}
 .ph{list-style:none;border:2px dashed var(--mut);border-radius:calc(10px*var(--rad));background:var(--alt)}
 body.dragging-item{cursor:grabbing;user-select:none;-webkit-user-select:none}
 .qty{font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;min-width:2.2em;text-align:center}
@@ -192,5 +191,15 @@ body.dragging-item{cursor:grabbing;user-select:none;-webkit-user-select:none}
 .slot .items{padding:4px 0;gap:4px;min-height:24px}
 .slot.vacant{cursor:pointer}.slot.vacant:hover{background:var(--alt)}
 .slot.none .hl{font-weight:700}
-.slot.target{background:var(--alt)}
+.slot.drop-target{background:var(--alt)}
 .day .item{padding:6px 8px}
+
+/* 끌기 공통 */
+.ghost{position:fixed!important;z-index:40;margin:0!important;pointer-events:none;cursor:grabbing;box-shadow:0 12px 30px rgb(0 0 0/.22);transform:rotate(1.2deg) scale(1.02);list-style:none;background:var(--bg)}
+.drop-target{background:var(--alt)}
+li.stop,.citem,.srow{cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+li.stop:focus-visible,.citem:focus-visible,.srow:focus-visible{outline:3px solid color-mix(in srgb,var(--ink) 40%,transparent);outline-offset:1px}
+li.stop.dragging,.citem.dragging,.srow.dragging{opacity:0;height:0;min-height:0;padding:0;border:0;margin:0;overflow:hidden;pointer-events:none}
+.grip{color:var(--mut);font-size:12px;letter-spacing:-2px;padding:0 2px;cursor:grab}
+.clist{min-height:28px;border-radius:8px}
+.cv input{width:110px}

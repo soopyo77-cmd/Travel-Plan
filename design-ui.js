@@ -38,9 +38,7 @@ function build() {
     <button class="lnk" data-cres="${c.k}" ${design.colors[c.k] ? '' : 'disabled'}>기본</button>
     <input type="color" data-color="${c.k}" value="${toHex(current(c))}" aria-label="${c.label} 색"></div>`).join('');
   const lab = k => D.SECTIONS.find(s => s.k === k).label;
-  $('ds-secs').innerHTML = design.order.map((k, i) => `<div class="srow"><label><input type="checkbox" data-show="${k}"${design.hidden.includes(k) ? '' : ' checked'}>${lab(k)}</label>
-    <button class="ib" data-mv="${i}" data-dir="-1" aria-label="${lab(k)} 위로" ${i ? '' : 'disabled'}>▲</button>
-    <button class="ib" data-mv="${i}" data-dir="1" aria-label="${lab(k)} 아래로" ${i < design.order.length - 1 ? '' : 'disabled'}>▼</button></div>`).join('');
+  $('ds-secs').innerHTML = design.order.map((k, i) => `<div class="srow" tabindex="0" data-k="${k}" data-i="${i}" aria-label="${lab(k)}. 꾹 눌러 끌거나 Alt+화살표로 순서 바꾸기"><span class="grip" aria-hidden="true">⋮⋮</span><label><input type="checkbox" data-show="${k}"${design.hidden.includes(k) ? '' : ' checked'}>${lab(k)}</label></div>`).join('');
 }
 
 const ds = $('ds');
@@ -70,13 +68,28 @@ ds.addEventListener('change', e => {
 ds.addEventListener('click', e => {
   const r = e.target.closest('[data-cres]');
   if (r) { delete design.colors[r.dataset.cres]; apply(); build(); return; }
-  const m = e.target.closest('[data-mv]');
-  if (m) {
-    const i = +m.dataset.mv, j = i + +m.dataset.dir;
-    if (j < 0 || j >= design.order.length) return;
-    [design.order[i], design.order[j]] = [design.order[j], design.order[i]];
-    apply(); build(); ds.querySelector(`[data-mv="${j}"][data-dir="${m.dataset.dir}"]`)?.focus();
-  }
+});
+/* 섹션 순서: 꾹 눌러 끌기 / Alt+↑↓ */
+function moveSec(i, j) {
+  if (j < 0 || j >= design.order.length || i === j) return;
+  const [k] = design.order.splice(i, 1); design.order.splice(j, 0, k);
+  apply(); build();
+}
+if (window.JTPSortable) window.JTPSortable($('ds-secs'), {
+  item: '.srow',
+  zone: el => el.closest('#ds-secs'),
+  drop({ el, next, cancel }) {
+    if (cancel) return;
+    const i = +el.dataset.i; let j = next ? +next.dataset.i : design.order.length;
+    if (i < j) j--;
+    moveSec(i, j);
+  },
+});
+$('ds-secs').addEventListener('keydown', e => {
+  const row = e.target.closest('.srow'); if (!row || e.target !== row || !e.altKey || !['ArrowUp', 'ArrowDown'].includes(e.key)) return;
+  e.preventDefault();
+  const i = +row.dataset.i, j = i + (e.key === 'ArrowUp' ? -1 : 1);
+  moveSec(i, j); $('ds-secs').querySelector(`.srow[data-i="${j}"]`)?.focus();
 });
 $('ds-copy').addEventListener('click', async () => {
   const code = D.encodeDesign(design); $('ds-in').value = code;
