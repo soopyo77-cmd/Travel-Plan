@@ -135,7 +135,7 @@ function layoutLabels(u, z) {
     t.removeAttribute('transform');
     t.classList.toggle('outside', p.out);
     if (t.dataset.pref === selPref) {
-      // 선택한 지역명: 굵은 글씨 테두리 + 처음 고를 때 톡 튀는 효과
+      // 선택한 지역명: 굵은 글씨 테두리 + 처음 고를 때 부드럽게 떠오르는 효과
       if (isNew) { t.classList.remove('pop'); void t.getBoundingClientRect(); t.classList.add('pop'); }
     } else t.classList.remove('pop');
     if (p.out) {
