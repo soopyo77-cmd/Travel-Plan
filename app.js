@@ -253,7 +253,9 @@ function drawBudget() {
   $('kpis').innerHTML = `
     <div class="kpi"><b>${nDays > 1 ? `${nDays - 1}박 ${nDays}일` : '당일'}</b><span>${L.stopsOf(plan).map(s => C[s.city].name).join(' → ') || '도시 미정'}</span></div>
     <div class="kpi"><b>${krw(total)}<small>${L.fmtYen(total)}</small></b><span class="krw">1인 총예산</span></div>`;
-  drawDonut(rows, total);
+  // 그래프는 항공권(고정 금액)을 뺀 여행 경비만. 합계·총예산에는 항공권 포함
+  const trip = rows.filter(r => r.key !== 'flight');
+  drawDonut(trip, trip.reduce((a, r) => a + r.yen, 0));
 }
 const svgDonut = $('donut');
 function drawDonut(rows, total) {
@@ -271,7 +273,7 @@ function drawDonut(rows, total) {
     if (pct >= 6 && W > 240) out += `<text x="${pt(mid, (R + r) / 2).split(',')[0]}" y="${+pt(mid, (R + r) / 2).split(',')[1] + 5}" text-anchor="middle" fill="#fff" font-size="13" font-weight="800" pointer-events="none">${pct}%</text>`;
     a = b;
   }
-  out += `<text id="dn-l" x="${cx}" y="${cy - 6}" text-anchor="middle" fill="var(--mut)" font-size="13" pointer-events="none">총예산</text><text id="dn-v" x="${cx}" y="${cy + 18}" text-anchor="middle" fill="var(--ink)" font-size="${R > 110 ? 22 : 17}" font-weight="800" pointer-events="none">${krw(total)}</text>`;
+  out += `<text id="dn-l" x="${cx}" y="${cy - 6}" text-anchor="middle" fill="var(--mut)" font-size="13" pointer-events="none">여행 경비</text><text id="dn-v" x="${cx}" y="${cy + 18}" text-anchor="middle" fill="var(--ink)" font-size="${R > 110 ? 22 : 17}" font-weight="800" pointer-events="none">${krw(total)}</text>`;
   svgDonut.innerHTML = out;
   donutRows = { rows, total };
   if (hiKey) highlight(hiKey, false);
@@ -290,7 +292,7 @@ function highlight(k, spring = true) {
   const l = $('dn-l'), v = $('dn-v'); if (!l || !donutRows) return;
   const r = k && donutRows.rows.find(x => x.key === k);
   if (r && r.yen) { l.textContent = `${r.label} ${Math.round(r.yen / donutRows.total * 100)}%`; v.textContent = krw(r.yen); }
-  else { l.textContent = '총예산'; v.textContent = krw(donutRows.total); }
+  else { l.textContent = k === 'flight' ? '항공권은 그래프에서 제외' : '여행 경비'; v.textContent = krw(donutRows.total); }
 }
 svgDonut.addEventListener('pointerover', e => { const s = e.target.closest('.slice'); if (s && s.dataset.k !== hiKey) highlight(s.dataset.k); });
 svgDonut.addEventListener('pointerleave', () => highlight(null));

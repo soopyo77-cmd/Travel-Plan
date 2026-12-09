@@ -277,3 +277,4 @@ body{word-break:keep-all;overflow-wrap:anywhere;line-break:strict}
 /* 지역명을 눌러도 선택 */
 #map .plab,#map .mlab{pointer-events:auto;cursor:pointer}
 @media(prefers-reduced-motion:reduce){#map .plab,#map .mlab,#map .plab .pcity,#map.glide .plab,#map.glide .mlab{transition:none}#map.glide .lead,#map.glide .lead-dot{animation:none}}
+.dcap{text-align:center;margin:6px 0 0}
