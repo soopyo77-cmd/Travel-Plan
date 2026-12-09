@@ -202,7 +202,8 @@ li.stop:focus-visible,.citem:focus-visible,.srow:focus-visible{outline:3px solid
 li.stop.dragging,.citem.dragging,.srow.dragging{opacity:0;height:0;min-height:0;padding:0;border:0;margin:0;overflow:hidden;pointer-events:none}
 .grip{color:var(--mut);font-size:12px;letter-spacing:-2px;padding:0 2px;cursor:grab}
 .clist{min-height:28px;border-radius:8px}
-.cv input{width:110px}
+.cv input{width:110px;font-size:calc(13.5px*var(--fz))}
+.cv input::placeholder{font-size:calc(12.5px*var(--fz))}
 
 /* 일정 박스: 한 줄로 간단하게 */
 .day .item{display:flex;align-items:center;gap:6px;padding:3px 8px;min-height:0;font-size:calc(12.5px*var(--fz));line-height:1.35}
