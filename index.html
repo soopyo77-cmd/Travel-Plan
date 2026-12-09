@@ -38,12 +38,8 @@
       <div class="mcard" id="m-card" aria-live="polite"></div>
       </div>
       <div class="chips" id="city-chips" aria-label="도시 목록"></div>
-      <div class="grid2 below">
+      <div class="below">
         <aside class="panel" id="city-panel" aria-live="polite"></aside>
-        <div>
-          <h3>내 여행 경로</h3>
-          <ol class="route" id="route"></ol>
-        </div>
       </div>
     </div>
   </section>
@@ -52,7 +48,6 @@
     <div class="wrap">
       <h2 id="budget-title">예산</h2>
       <form class="settings" id="settings" autocomplete="off">
-        <label>출발일<input type="date" id="f-start"></label>
         <label>100엔 =<span class="unit"><input type="number" id="f-rate" step="0.1" min="1" inputmode="decimal">원</span></label>
         <label>항공권 (1인 왕복)<span class="unit"><input type="number" id="f-flight" step="10000" min="0" inputmode="numeric">원</span></label>
         <label>환전 계산<span class="unit cv"><input type="number" id="cv-krw" min="0" step="1000" inputmode="numeric" placeholder="10000" aria-label="원화 금액">원 =<input type="number" id="cv-yen" min="0" step="100" inputmode="numeric" placeholder="0" aria-label="엔화 금액">엔</span></label>
@@ -74,7 +69,7 @@
   <section class="band" id="schedule">
     <div class="wrap">
       <h2>일정표</h2>
-      <p class="note">항목을 꾹 눌러 원하는 날짜·시간대로 끌어 놓으세요. 빈 시간대를 누르면 그 시간으로 일정을 추가할 수 있어요. 금액은 모두 1인 기준이에요. (키보드: 항목 선택 후 Alt + ↑↓ 한 시간, ←→ 다른 날)</p>
+      <p class="note">Day를 누르고 지도에서 도시를 고르면 그 날의 도시가 바뀌어요. 항목은 꾹 눌러 원하는 날짜·시간대로 끌어 놓으세요. 빈 시간대를 누르면 그 시간으로 일정을 추가할 수 있어요. 금액은 모두 1인 기준이에요. (키보드: 항목 선택 후 Alt + ↑↓ 한 시간, ←→ 다른 날)</p>
       <div class="days" id="days"></div>
     </div>
   </section>

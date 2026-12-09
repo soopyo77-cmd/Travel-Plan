@@ -13,8 +13,7 @@ const DEFAULT_CHECK = [
 ].map(([group, text]) => ({ id: L.uid(), group, text, done: false }));
 
 function samplePlan() {
-  let p = L.normalizePlan({ people: 2, rate: 9.4, flightKrw: 350000, stops: [{ city: 'osaka', nights: 2 }, { city: 'kyoto', nights: 2 }], checklist: DEFAULT_CHECK }, C);
-  p = L.syncDays(p);
+  const p = L.normalizePlan({ people: 2, rate: 9.4, flightKrw: 350000, cities: ['osaka', 'osaka', 'kyoto', 'kyoto', 'kyoto'], checklist: DEFAULT_CHECK }, C);
   const it = (time, title, yen = 0) => ({ id: L.uid(), time, title, note: '', yen });
   p.days[0] = [it('11:00', '간사이공항 도착 → 난바 (라피트)', 1450), it('14:00', '체크인 · 호텔 빌라 폰테뉴 그랜드 오사카 우메다 (우메다)'), it('18:00', '타코야키 · 도톤보리', 800)];
   p.days[1] = [it('10:00', '오사카성'), it('13:00', '쿠로몬시장 해산물 · 닛폰바시', 3000), it('19:00', '쿠시카츠 · 신세카이', 2500)];
@@ -24,13 +23,13 @@ function samplePlan() {
   return p;
 }
 
-let plan, sel = 'osaka', isSample = false;
+let plan, sel = 'osaka', isSample = false, activeDay = 0; // activeDay: 지도에서 도시를 고르면 바뀌는 Day
 function load() {
-  try { const raw = localStorage.getItem(KEY); if (raw) return L.syncDays(L.normalizePlan(JSON.parse(raw), C)); } catch (e) { /* 저장소 없음/손상 */ }
+  try { const raw = localStorage.getItem(KEY); if (raw) return L.normalizePlan(JSON.parse(raw), C); } catch (e) { /* 저장소 없음/손상 */ }
   isSample = true; return samplePlan();
 }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(plan)); } catch (e) { /* 저장 불가해도 동작 */ } }
-function commit(p) { plan = L.syncDays(L.normalizePlan(p, C)); isSample = false; save(); render(); }
+function commit(p) { plan = L.normalizePlan(p, C); activeDay = Math.min(activeDay, plan.days.length - 1); isSample = false; save(); render(); }
 const clone = () => JSON.parse(JSON.stringify(plan));
 
 let tt;
@@ -52,7 +51,8 @@ const krw = y => L.fmtKrw(L.yenToKrw(y, plan.rate));
 const won = y => `<span class="mny"><b>${krw(y)}</b><small>${L.fmtYen(y)}</small></span>`;
 const hotelsOf = id => window.JTP_HOTELS_SORT(window.JTP_HOTELS[id] || []);
 const gmap = q => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q);
-const dateOf = i => { if (!plan.start) return ''; const [y, m, d] = plan.start.split('-').map(Number); const dt = new Date(y, m - 1, d + i); return `${dt.getMonth() + 1}/${dt.getDate()}(${'일월화수목금토'[dt.getDay()]})`; };
+const daysOf = id => plan.cities.map((c, i) => (c === id ? i + 1 : 0)).filter(Boolean);
+const dayList = id => { const d = daysOf(id); return d.length ? 'Day ' + d.join('·') : ''; };
 
 /* ---------- 지도 ---------- */
 const M = window.JTPM, PREFS = window.JTP_PREFS;
@@ -80,7 +80,7 @@ function buildMap() {
     return `<text class="mlab${C[id].major ? ' major' : ''}" data-city="${id}" data-pref="${p.iso}" x="${p.lx}" y="${p.ly}" text-anchor="middle" dominant-baseline="central">${C[id].name}</text>`;
   }).join('');
   svg.innerHTML = `<rect class="inset" x="70" y="40" width="210" height="190" rx="14"/><text class="insetl" x="84" y="70">오키나와</text>
-    <g id="m-prefs">${prefs}</g><polyline class="rline" id="m-route" points=""/><g id="m-leads"></g><g id="m-plabels">${plabels}</g><g id="m-major">${majors}</g>`;
+    <g id="m-prefs">${prefs}</g><g id="m-leads"></g><g id="m-plabels">${plabels}</g><g id="m-major">${majors}</g>`;
   void NS;
   setVB(vb);
 }
@@ -109,7 +109,7 @@ let labelKey = '';
 function layoutLabels(u, z) {
   const zoomed = z >= 1.6;
   const ts = [...svg.querySelectorAll(zoomed ? '.plab' : '.mlab')];
-  const key = [zoomed, u.toFixed(4), selPref, plan.stops.map(s => s.city).join()].join('|');
+  const key = [zoomed, u.toFixed(4), selPref, plan.cities.join()].join('|');
   if (key === labelKey) return;
   labelKey = key;
   const items = ts.map(t => {
@@ -142,8 +142,8 @@ function layoutLabels(u, z) {
 
 function drawMap(pop) {
   if (!svg.firstChild) buildMap();
-  const inRoute = new Set(plan.stops.map(s => C[s.city].pref));
-  const routeCities = new Set(plan.stops.map(s => s.city));
+  const routeCities = new Set(plan.cities.filter(Boolean));
+  const inRoute = new Set([...routeCities].map(id => C[id].pref));
   const box = $('m-prefs');
   box.querySelectorAll('.pref').forEach(g => {
     const iso = g.dataset.pref;
@@ -166,8 +166,6 @@ function drawMap(pop) {
   });
   labelKey = '';
   setVB(vb);
-  const pts = plan.stops.filter(s => s.city !== 'naha').map(s => cityXY(s.city).join(','));
-  $('m-route').setAttribute('points', pts.length > 1 ? pts.join(' ') : '');
   $('city-chips').innerHTML = Object.entries(C).map(([id, c]) =>
     `<button class="chip${routeCities.has(id) ? ' on' : ''}${c.pref === selPref ? ' sel' : ''}" data-city="${id}" aria-pressed="${c.pref === selPref}">${c.name}</button>`).join('');
 }
@@ -180,17 +178,6 @@ function nearestCity(iso) {
     .sort((a, b) => a[1] - b[1]).slice(0, 2).map(a => a[0]);
 }
 
-/* ---------- 경로 ---------- */
-function drawRoute() {
-  $('route').innerHTML = plan.stops.length ? plan.stops.map((s, i) => `<li class="stop" tabindex="0" data-i="${i}" aria-label="${i + 1}번째 ${C[s.city].name}. 꾹 눌러 끌거나 Alt+화살표로 순서 바꾸기">
-    <span class="nm">${i + 1}. ${C[s.city].name}</span>
-    <button class="ib" data-act="n-" data-i="${i}" aria-label="${C[s.city].name} 1박 줄이기">−</button>
-    <span class="num">${s.nights}박</span>
-    <button class="ib" data-act="n+" data-i="${i}" aria-label="${C[s.city].name} 1박 늘리기">+</button>
-    <button class="ib x" data-act="rm" data-i="${i}" aria-label="${C[s.city].name} 경로에서 빼기">✕</button></li>`).join('')
-    : '<li class="empty">아직 경로가 없어요. 지도에서 도시를 고르고 "경로에 추가"를 눌러 주세요.</li>';
-}
-
 /* ---------- 도시 패널 ---------- */
 function drawCard() {
   const city = cityOfPref(selPref), p = PREFS.find(x => x.iso === selPref);
@@ -199,11 +186,11 @@ function drawCard() {
       <div class="mc-btns">${nearestCity(selPref).map(id => `<button class="btn sm" data-act="go-city" data-city="${id}">${C[id].name}</button>`).join('')}</div>`;
     return;
   }
-  const c = C[city], d = c.daily, stop = plan.stops.findIndex(s => s.city === city);
+  const c = C[city], d = c.daily;
   const per = d.food + d.transport + d.sights + d.hotel / 2;
   $('m-card').innerHTML = `<b>${c.name} <small>${esc(p.ko)}</small></b>
     <span class="mc-sub">1인 하루 약 ${won(per)}</span>
-    <div class="mc-btns">${stop < 0 ? '<button class="btn sm primary" data-act="add-city">경로에 추가 (2박)</button>' : `<span class="mc-in">경로 ${stop + 1}번째 · ${plan.stops[stop].nights}박</span>`}
+    <div class="mc-btns">${dayList(city) ? `<span class="mc-in">${dayList(city)}</span>` : ''}
     <button class="btn sm" data-act="more">대표음식·숙소 보기 ↓</button></div>`;
 }
 
@@ -217,15 +204,12 @@ function drawPanel() {
       <p class="note">지도에서 진하게 칠해진 현이 정보가 있는 도시예요.</p>`;
     return;
   }
-  const c = C[sel], d = c.daily, stop = plan.stops.findIndex(s => s.city === sel);
+  const c = C[sel], d = c.daily;
   const per = d.food + d.transport + d.sights;
   const cell = (k, y) => `<div><span>${k}</span>${won(y)}</div>`;
   $('city-panel').innerHTML = `
     <h2>${c.name} <small>${c.ja}</small></h2>
     <p class="note">${esc(c.tip)}</p>
-    <div class="addcity">${stop < 0
-      ? `<button class="btn primary" data-act="add-city">경로에 추가 (2박)</button>`
-      : `<span>경로 ${stop + 1}번째 · <b>${plan.stops[stop].nights}박</b></span><button class="btn sm" data-act="rm-city">경로에서 빼기</button>`}</div>
     <h3>하루 예상 경비</h3>
     <div class="daily">${cell('숙박 (1박, 2인 1실 기준)', d.hotel / 2)}${cell('식비 (1인)', d.food)}${cell('교통 (1인)', d.transport)}${cell('관광 (1인)', d.sights)}${cell('하루 합계*', per + d.hotel / 2)}</div>
     <p class="note">* 모든 금액은 1인 기준이에요. 숙박은 2인 1실 방값을 나눈 금액이고, 대략적인 추정치예요.</p>
@@ -251,7 +235,7 @@ function drawBudget() {
     <td class="r"><input type="number" min="0" step="10000" inputmode="numeric" data-ov="${r.key}" value="${r.manual ? Math.round(r.yen * plan.rate) : ''}" placeholder="${Math.round(r.auto * plan.rate).toLocaleString('ko-KR')}" aria-label="${r.label} 직접 입력 (원)"></td></tr>`).join('')
     + `<tr class="tot"><td><b>합계</b></td><td class="r">${won(total)}</td><td></td></tr>`;
   $('kpis').innerHTML = `
-    <div class="kpi"><b>${plan.stops.length ? `${nDays - 1}박 ${nDays}일` : '—'}</b><span>${plan.stops.map(s => C[s.city].name).join(' → ') || '경로 없음'}</span></div>
+    <div class="kpi"><b>${nDays > 1 ? `${nDays - 1}박 ${nDays}일` : '당일'}</b><span>${L.stopsOf(plan).map(s => C[s.city].name).join(' → ') || '도시 미정'}</span></div>
     <div class="kpi"><b>${krw(total)}<small>${L.fmtYen(total)}</small></b><span class="krw">1인 총예산</span></div>`;
   drawDonut(rows, total);
 }
@@ -259,7 +243,7 @@ const svgDonut = $('donut');
 function drawDonut(rows, total) {
   const W = svgDonut.clientWidth, H = svgDonut.clientHeight; if (!W || !H) return;
   const R = Math.min(W, H) / 2 - 8, r = R * 0.62, cx = W / 2, cy = H / 2;
-  if (!total) { svgDonut.innerHTML = `<circle cx="${cx}" cy="${cy}" r="${(R + r) / 2}" fill="none" stroke="var(--line)" stroke-width="${R - r}"/><text x="${cx}" y="${cy + 6}" text-anchor="middle" fill="var(--mut)" font-size="15">경로를 추가하면 계산돼요</text>`; return; }
+  if (!total) { svgDonut.innerHTML = `<circle cx="${cx}" cy="${cy}" r="${(R + r) / 2}" fill="none" stroke="var(--line)" stroke-width="${R - r}"/><text x="${cx}" y="${cy + 6}" text-anchor="middle" fill="var(--mut)" font-size="15">도시를 고르면 계산돼요</text>`; return; }
   let a = -Math.PI / 2, out = '';
   const pt = (ang, rad) => `${(cx + rad * Math.cos(ang)).toFixed(2)},${(cy + rad * Math.sin(ang)).toFixed(2)}`;
   for (const row of rows) {
@@ -281,16 +265,14 @@ const hh = h => String(h).padStart(2, '0') + ':00';
 function itemHTML(it, di, ii) {
   const q = it.qty || 1;
   return `<li class="item" tabindex="0" data-d="${di}" data-i="${ii}" data-id="${esc(it.id)}" aria-label="${esc(it.title)}. 꾹 눌러 원하는 시간대로 끌거나 Alt+화살표로 옮기기">
-      <input class="tm" type="time" value="${it.time}" data-f="time" aria-label="시간">
-      <span class="tt">${esc(it.title)}</span>
+      <span class="tt" title="${esc(it.title)}">${esc(it.title)}</span>
       <div class="meta">${it.yen ? won(it.yen * q) : ''}<span class="sp"></span>
         ${q > 1 ? `<button class="ib" data-act="i-dec" aria-label="하나 빼기">−</button><span class="qty" aria-label="${q}개">×${q}</span><button class="ib" data-act="i-inc" aria-label="하나 더">+</button>` : ''}
         <button class="ib x" data-act="i-rm" aria-label="삭제">✕</button></div></li>`;
 }
 function drawDays() {
-  const info = L.buildDays(plan);
   $('days').innerHTML = plan.days.map((items, di) => {
-    const city = info[di] && info[di].city ? C[info[di].city].name : '';
+    const city = plan.cities[di] ? C[plan.cities[di]].name : '도시 미정';
     const spend = items.reduce((a, it) => a + (it.yen || 0) * (it.qty || 1), 0);
     // 시간대: 기본 07~22시, 그 밖의 시간 항목이 있으면 넓힘
     const hours = items.filter(it => it.time).map(it => +it.time.slice(0, 2));
@@ -301,10 +283,11 @@ function drawDays() {
     };
     let rows = slot('', '미정');
     for (let h = lo; h <= hi; h++) rows += slot(h, hh(h));
-    return `<div class="day" data-day="${di}"><h3>Day ${di + 1} ${dateOf(di) ? `· ${dateOf(di)}` : ''}<small>${city}${spend ? ` · ${krw(spend)}` : ''}</small></h3>
+    const on = di === activeDay;
+    return `<div class="day${on ? ' active' : ''}" data-day="${di}"><h3><button class="dpick" data-pick="${di}" aria-pressed="${on}" title="누르고 지도에서 도시를 고르면 이 날의 도시가 바뀌어요">Day ${di + 1} <span class="dcity">${city}</span></button><small>${spend ? krw(spend) : ''}</small>${plan.days.length > 1 ? `<button class="ib x" data-rmday="${di}" aria-label="Day ${di + 1} 삭제">✕</button>` : ''}</h3>
     <div class="tl">${rows}</div>
     <form class="addrow" data-add="${di}"><input placeholder="일정 추가 (예: 13:00 라멘 1200엔)" maxlength="120" aria-label="Day ${di + 1} 일정 추가"><button class="btn">추가</button></form></div>`;
-  }).join('');
+  }).join('') + `<button class="btn adday" id="add-day">+ Day 추가</button>`;
 }
 
 /* ---------- 준비물 ---------- */
@@ -319,21 +302,27 @@ function drawCheck() {
 }
 
 function render() {
-  $('f-start').value = plan.start; $('f-rate').value = +(plan.rate * 100).toFixed(1); $('f-flight').value = plan.flightKrw || '';
-  $('sum-line').textContent = isSample ? '예시 계획(오사카·교토 4박 5일)이 열려 있어요. 지도에서 도시를 고르거나 "새 계획으로 시작"을 눌러 바꿔 보세요.' : '지도에서 도시를 고르고, 박수를 정하면 예산과 일정이 자동으로 채워져요.';
-  drawMap(); drawRoute(); drawPanel(); drawBudget(); drawDays(); drawCheck();
+  $('f-rate').value = +(plan.rate * 100).toFixed(1); $('f-flight').value = plan.flightKrw || '';
+  $('sum-line').textContent = isSample ? '예시 계획(오사카·교토 4박 5일)이 열려 있어요. 지도에서 도시를 고르면 선택한 Day의 도시가 바뀌어요. 또는 "새 계획으로 시작"을 눌러 바꿔 보세요.' : '일정표에서 Day를 고르고 지도에서 도시를 누르면, 그 날의 도시와 예산이 자동으로 바뀌어요.';
+  drawMap(); drawPanel(); drawBudget(); drawDays(); drawCheck();
 }
 
 /* ---------- 이벤트 ---------- */
 function addItemForCity(city, title, yen) {
-  const p = clone(), info = L.buildDays(p);
-  let di = info.findIndex(d => d.city === city); if (di < 0) di = 0;
+  const p = clone();
+  let di = p.cities[activeDay] === city ? activeDay : p.cities.indexOf(city); if (di < 0) di = activeDay;
   const same = p.days[di].find(it => it.title === title);
   if (same) { same.qty = Math.min(99, (same.qty || 1) + 1); commit(p); toast(`Day ${di + 1} · ${same.qty}개로 늘렸어요`); return; }
   p.days[di].push({ id: L.uid(), time: '', title, note: '', yen, qty: 1 }); p.days[di] = L.sortDay(p.days[di]);
   commit(p); toast(`Day ${di + 1}에 추가했어요`);
 }
-function pickCity(id) { if (C[id]) { sel = id; selPref = C[id].pref; drawMap(true); drawPanel(); } }
+/* 지도에서 도시를 고르면 선택한 Day의 도시도 바뀜 */
+function pickCity(id) {
+  if (!C[id]) return;
+  sel = id; selPref = C[id].pref;
+  if (plan.cities[activeDay] !== id) { const p = clone(); p.cities[activeDay] = id; commit(p); toast(`Day ${activeDay + 1} 도시를 ${C[id].name}(으)로 바꿨어요`); }
+  drawMap(true); drawPanel();
+}
 function pickPref(iso) {
   const city = cityOfPref(iso);
   if (city) { pickCity(city); return; }
@@ -419,27 +408,15 @@ $('m-card').addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   if (b.dataset.act === 'go-city') { pickCity(b.dataset.city); return; }
   if (b.dataset.act === 'more') { $('city-panel').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
-  if (b.dataset.act === 'add-city') { const p = clone(); p.stops.push({ city: sel, nights: 2 }); commit(p); toast(`${C[sel].name} 2박을 경로에 추가했어요`); }
 });
 $('city-chips').addEventListener('click', e => { const b = e.target.closest('[data-city]'); if (b) pickCity(b.dataset.city); });
 
 $('city-panel').addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   if (b.dataset.act === 'go-city') { pickCity(b.dataset.city); return; }
-  const p = clone(), c = C[sel], i = +b.dataset.i;
-  if (b.dataset.act === 'add-city') { p.stops.push({ city: sel, nights: 2 }); commit(p); toast(`${c.name} 2박을 경로에 추가했어요`); }
-  if (b.dataset.act === 'rm-city') { p.stops = p.stops.filter(s => s.city !== sel); commit(p); }
+  const c = C[sel], i = +b.dataset.i;
   if (b.dataset.act === 'eat') addItemForCity(sel, `${c.eats[i].name} · ${c.eats[i].area}`, c.eats[i].yen);
   if (b.dataset.act === 'stay') { const h = hotelsOf(sel)[i]; addItemForCity(sel, `체크인 · ${h.name} (${h.area})`, 0); }
-});
-
-$('route').addEventListener('click', e => {
-  const b = e.target.closest('[data-act]'); if (!b) return;
-  const p = clone(), i = +b.dataset.i, s = p.stops[i]; if (!s) return;
-  if (b.dataset.act === 'n+') s.nights = Math.min(30, s.nights + 1);
-  if (b.dataset.act === 'n-') s.nights = Math.max(0, s.nights - 1);
-  if (b.dataset.act === 'rm') p.stops.splice(i, 1);
-  commit(p);
 });
 
 $('settings').addEventListener('submit', e => e.preventDefault());
@@ -454,7 +431,6 @@ $('cv-yen').addEventListener('input', () => convert('yen'));
 $('settings').addEventListener('change', e => {
   if (e.target.id && e.target.id.startsWith('cv-')) return;
   const p = clone(), v = e.target.value;
-  if (e.target.id === 'f-start') p.start = v;
   if (e.target.id === 'f-rate') { if (+v > 0) { p.rate = +v / 100; setTimeout(() => convert('krw')); } else toast('환율은 0보다 커야 해요'); }
   if (e.target.id === 'f-flight') p.flightKrw = +v || 0;
   commit(p);
@@ -468,15 +444,25 @@ $('btable').addEventListener('change', e => {
 
 const days = $('days');
 const at = el => { const li = el.closest('.item'); return li ? [+li.dataset.d, +li.dataset.i] : null; };
-days.addEventListener('click', e => {
+days.addEventListener('click', async e => {
+  const pick = e.target.closest('[data-pick]');
+  if (pick) { // 이 Day를 선택 → 지도에서 고르는 도시가 이 날로 들어감
+    activeDay = +pick.dataset.pick; const c = plan.cities[activeDay];
+    if (c) { sel = c; selPref = C[c].pref; }
+    drawMap(true); drawPanel(); drawDays();
+    toast(`이제 지도에서 고른 도시가 Day ${activeDay + 1}에 들어가요`); return;
+  }
+  if (e.target.id === 'add-day') { const p = clone(); p.days.push([]); p.cities.push(p.cities[p.cities.length - 1] || null); activeDay = p.days.length - 1; commit(p); toast(`Day ${activeDay + 1}을 추가했어요. 지도에서 도시를 골라 주세요`); return; }
+  const rmd = e.target.closest('[data-rmday]');
+  if (rmd) {
+    const di = +rmd.dataset.rmday;
+    if (plan.days[di].length && !(await ask(`Day ${di + 1}과 일정 ${plan.days[di].length}개를 지울까요?`))) return;
+    const p = clone(); p.days.splice(di, 1); p.cities.splice(di, 1); if (activeDay >= di && activeDay > 0) activeDay--; commit(p); return;
+  }
   const b = e.target.closest('[data-act]'); if (!b || b.tagName === 'SELECT') return;
   const pos = at(b); if (!pos) return; const [d, i] = pos;
   if (b.dataset.act === 'i-inc' || b.dataset.act === 'i-dec') { const p = clone(), it = p.days[d][i]; it.qty = Math.max(1, Math.min(99, (it.qty || 1) + (b.dataset.act === 'i-inc' ? 1 : -1))); commit(p); }
   if (b.dataset.act === 'i-rm') { const p = clone(); p.days[d].splice(i, 1); commit(p); }
-});
-days.addEventListener('change', e => {
-  const pos = at(e.target); if (!pos) return; const [d, i] = pos;
-  if (e.target.dataset.f === 'time') { const p = clone(); p.days[d][i].time = e.target.value; p.days[d] = L.sortDay(p.days[d]); commit(p); }
 });
 days.addEventListener('submit', e => {
   e.preventDefault(); const f = e.target.closest('[data-add]'); const inp = f.querySelector('input'); const raw = inp.value.trim(); if (!raw) return;
@@ -509,25 +495,6 @@ sortable(days, {
     commit(p);
     toast(`${to !== fd ? `Day ${to + 1} · ` : ''}${after.time || '시간 미정'}으로 옮겼어요`);
   },
-});
-/* 경로 순서 */
-sortable($('route'), {
-  item: 'li.stop',
-  zone: el => el.closest('#route'),
-  drop({ el, next, cancel }) {
-    if (cancel) return;
-    const from = +el.dataset.i; let to = next ? +next.dataset.i : plan.stops.length;
-    if (from < to) to--;
-    if (from === to) return;
-    const p = clone(); const [s] = p.stops.splice(from, 1); p.stops.splice(to, 0, s); commit(p);
-  },
-});
-$('route').addEventListener('keydown', e => {
-  const li = e.target.closest('li.stop'); if (!li || e.target !== li || !e.altKey || !['ArrowUp', 'ArrowDown'].includes(e.key)) return;
-  e.preventDefault();
-  const i = +li.dataset.i, j = i + (e.key === 'ArrowUp' ? -1 : 1); if (j < 0 || j >= plan.stops.length) return;
-  const p = clone(); [p.stops[i], p.stops[j]] = [p.stops[j], p.stops[i]]; commit(p);
-  $('route').querySelector(`li.stop[data-i="${j}"]`)?.focus();
 });
 /* 준비물: 순서와 묶음 바꾸기 */
 function moveCheck(id, group, beforeId) {
@@ -591,10 +558,10 @@ $('checklist').addEventListener('click', e => {
 $('chk-add').addEventListener('submit', e => { e.preventDefault(); const t = $('chk-text').value.trim(); if (!t) return; const p = clone(); p.checklist.push({ id: L.uid(), group: $('chk-group').value, text: t, done: false }); commit(p); $('chk-text').value = ''; $('chk-text').focus(); });
 
 function summaryText() {
-  const info = L.buildDays(plan), rows = L.estimateBudget(plan, C), total = rows.reduce((a, r) => a + r.yen, 0);
-  const lines = [`🗾 일본 여행 ${plan.days.length - 1}박 ${plan.days.length}일 (금액은 1인 기준)`, `경로: ${plan.stops.map(s => `${C[s.city].name} ${s.nights}박`).join(' → ') || '-'}`, `1인 예산: ${krw(total)} · 100엔=${(plan.rate * 100).toFixed(1)}원`, ''];
+  const rows = L.estimateBudget(plan, C), total = rows.reduce((a, r) => a + r.yen, 0);
+  const lines = [`🗾 일본 여행 ${plan.days.length - 1}박 ${plan.days.length}일 (금액은 1인 기준)`, `도시: ${L.stopsOf(plan).map(s => `${C[s.city].name} ${s.days}일`).join(' → ') || '-'}`, `1인 예산: ${krw(total)} · 100엔=${(plan.rate * 100).toFixed(1)}원`, ''];
   plan.days.forEach((items, i) => {
-    lines.push(`[Day ${i + 1}${dateOf(i) ? ' ' + dateOf(i) : ''}${info[i] && info[i].city ? ' · ' + C[info[i].city].name : ''}]`);
+    lines.push(`[Day ${i + 1}${plan.cities[i] ? ' · ' + C[plan.cities[i]].name : ''}]`);
     items.forEach(it => lines.push(`- ${it.time ? it.time + ' ' : ''}${it.title}`));
   });
   return lines.join('\n');
@@ -608,13 +575,14 @@ $('sh-summary').addEventListener('click', () => copy(summaryText(), '일정 요�
 $('sh-load').addEventListener('click', async () => {
   const v = $('sh-in').value; if (!v.trim()) { toast('코드를 먼저 붙여 넣어 주세요'); return; }
   let p; try { p = await L.decodePlan(v, C); } catch (e) { toast(e.message + '. 코드 전체가 복사됐는지 확인해 주세요.'); return; }
-  if (await ask('지금 계획을 받은 계획으로 바꿀까요? 지금 계획은 사라져요.')) { commit(p); $('sh-in').value = ''; sel = p.stops[0]?.city || sel; selPref = C[sel].pref; render(); toast('계획을 불러왔어요'); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+  if (await ask('지금 계획을 받은 계획으로 바꿀까요? 지금 계획은 사라져요.')) { commit(p); $('sh-in').value = ''; activeDay = 0; sel = plan.cities[0] || sel; selPref = C[sel].pref; render(); toast('계획을 불러왔어요'); window.scrollTo({ top: 0, behavior: 'smooth' }); }
 });
 $('sh-reset').addEventListener('click', async () => {
-  if (await ask('경로와 일정을 비우고 새로 시작할까요? (인원·환율·준비물은 유지)')) { const p = clone(); p.stops = []; p.days = [[]]; p.overrides = {}; p.start = ''; commit(p); }
+  if (await ask('일정을 비우고 새로 시작할까요? (환율·준비물은 유지)')) { const p = clone(); p.days = [[]]; p.cities = [sel]; p.overrides = {}; activeDay = 0; commit(p); }
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('dialog').hidden) $('d-no').click(); });
 
 plan = load();
+if (plan.cities[0]) { sel = plan.cities[0]; selPref = C[sel].pref; }
 render();
 }

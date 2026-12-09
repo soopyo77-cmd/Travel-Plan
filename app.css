@@ -192,7 +192,6 @@ body.dragging-item{cursor:grabbing;user-select:none;-webkit-user-select:none}
 .slot.vacant{cursor:pointer}.slot.vacant:hover{background:var(--alt)}
 .slot.none .hl{font-weight:700}
 .slot.drop-target{background:var(--alt)}
-.day .item{padding:6px 8px}
 
 /* 끌기 공통 */
 .ghost{position:fixed!important;z-index:40;margin:0!important;pointer-events:none;cursor:grabbing;box-shadow:0 12px 30px rgb(0 0 0/.22);transform:rotate(1.2deg) scale(1.02);list-style:none;background:var(--bg)}
@@ -203,3 +202,26 @@ li.stop.dragging,.citem.dragging,.srow.dragging{opacity:0;height:0;min-height:0;
 .grip{color:var(--mut);font-size:12px;letter-spacing:-2px;padding:0 2px;cursor:grab}
 .clist{min-height:28px;border-radius:8px}
 .cv input{width:110px}
+
+/* 일정 박스: 한 줄로 간단하게 */
+.day .item{display:flex;align-items:center;gap:6px;padding:3px 8px;min-height:0;font-size:calc(12.5px*var(--fz));line-height:1.35}
+.day .item .tt{flex:1 1 auto;min-width:0;font-weight:600}
+.day .item .meta{grid-column:auto;flex:0 0 auto;flex-wrap:nowrap;gap:3px;font-size:calc(11.5px*var(--fz))}
+.day .item .meta .sp{display:none}
+.day .item .mny small{font-size:calc(10.5px*var(--fz))}
+.day .item .ib{min-width:22px;min-height:22px;width:22px;height:22px;font-size:12px;padding:0}
+.slot{min-height:26px}.slot .hl{padding-top:5px;font-size:calc(11px*var(--fz))}
+.slot .items{padding:2px 0;gap:2px;min-height:20px}
+/* Day 선택 → 지도에서 고른 도시가 이 날로 */
+.day h3{align-items:center}
+.dpick{font:inherit;font-weight:800;background:none;border:0;padding:4px 8px;margin-left:-8px;border-radius:8px;cursor:pointer;color:var(--ink);text-align:left}
+.dpick:hover{background:var(--alt)}
+.dcity{font-size:calc(13px*var(--fz));font-weight:700;color:var(--mut);margin-left:4px}
+.day h3 small{margin-left:auto}
+.day.active{outline:2px solid var(--ink);outline-offset:-1px}
+.day.active .dcity{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+.adday{align-self:start}
+.below{display:block}
+.day h3 .ib{width:28px;height:28px;font-size:13px}
+.day .item .tt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.adday{min-height:40px}

@@ -13,7 +13,7 @@
   ];
 
   function defaultPlan() {
-    return { v: 1, people: 2, rate: 9.4, start: '', stops: [], flightKrw: 0, overrides: {}, days: [[]], checklist: [] };
+    return { v: 1, people: 2, rate: 9.4, flightKrw: 0, overrides: {}, days: [[]], cities: [null], checklist: [] };
   }
 
   function normalizePlan(raw, cities) {
@@ -21,51 +21,48 @@
     const p = defaultPlan();
     p.people = Math.max(1, Math.min(30, Math.round(num(r.people, 2)) || 1));
     p.rate = num(r.rate, 9.4) > 0 ? num(r.rate, 9.4) : 9.4;
-    p.start = /^\d{4}-\d{2}-\d{2}$/.test(r.start) ? r.start : '';
     p.flightKrw = Math.max(0, num(r.flightKrw));
     const known = cities || (root.JTP_CITIES || null);
-    p.stops = arr(r.stops)
-      .filter(s => s && typeof s.city === 'string' && (!known || known[s.city]))
-      .map(s => ({ city: s.city, nights: Math.max(0, Math.min(30, Math.round(num(s.nights)))) }));
+    const ok = c => typeof c === 'string' && (!known || !!known[c]);
+    // 날짜별 도시. 예전 형식(stops: 도시·박수)은 날짜별로 풀어서 받음
+    let dc = arr(r.cities).map(c => (ok(c) ? c : null));
+    if (!Array.isArray(r.cities) && Array.isArray(r.stops)) {
+      const st = r.stops.filter(s => s && ok(s.city)).map(s => ({ city: s.city, n: Math.max(0, Math.min(30, Math.round(num(s.nights)))) }));
+      st.forEach(s => { for (let i = 0; i < s.n; i++) dc.push(s.city); });
+      if (st.length) dc.push(st[st.length - 1].city);
+    }
     const ov = r.overrides && typeof r.overrides === 'object' ? r.overrides : {};
     for (const [k] of CATS) if (ov[k] !== undefined && ov[k] !== '' && ov[k] !== null && Number.isFinite(Number(ov[k]))) p.overrides[k] = Math.max(0, Number(ov[k]));
     p.days = arr(r.days).map(d => arr(d).filter(i => i && typeof i === 'object').map(i => ({
       id: str(i.id, 40) || uid(), title: str(i.title), time: /^\d{2}:\d{2}$/.test(i.time) ? i.time : '',
       note: str(i.note), yen: Math.max(0, num(i.yen)), qty: Math.max(1, Math.min(99, Math.round(num(i.qty, 1)) || 1)),
     })));
-    if (!p.days.length) p.days = [[]];
+    const n = Math.min(60, Math.max(1, p.days.length, dc.length));
+    while (p.days.length < n) p.days.push([]);
+    if (p.days.length > n) { const extra = p.days.splice(n).flat(); p.days[n - 1] = p.days[n - 1].concat(extra); }
+    dc = dc.slice(0, n);
+    while (dc.length < n) dc.push(dc.length ? dc[dc.length - 1] : null);
+    p.cities = dc;
     p.checklist = arr(r.checklist).filter(c => c && typeof c.text === 'string' && c.text.trim())
       .map(c => ({ id: str(c.id, 40) || uid(), text: str(c.text, 80), group: str(c.group, 20) || '기타', done: !!c.done }));
     return p;
   }
 
-  function buildDays(plan) {
+  /* 연속된 같은 도시를 묶음: [{city, days}] */
+  function stopsOf(plan) {
     const out = [];
-    plan.stops.forEach(s => { for (let i = 0; i < s.nights; i++) out.push({ index: out.length, city: s.city }); });
-    const last = plan.stops.length ? plan.stops[plan.stops.length - 1].city : null;
-    out.push({ index: out.length, city: last });
+    plan.cities.forEach(c => { if (!c) return; const l = out[out.length - 1]; if (l && l.city === c) l.days++; else out.push({ city: c, days: 1 }); });
     return out;
-  }
-
-  function syncDays(plan) {
-    const n = buildDays(plan).length;
-    const days = plan.days.map(d => d.slice());
-    while (days.length < n) days.push([]);
-    if (days.length > n) {
-      const extra = days.splice(n).flat();
-      days[n - 1] = days[n - 1].concat(extra);
-    }
-    return { ...plan, days };
   }
 
   /* 모든 금액은 1인 기준. 숙박은 2인 1실 방값의 절반 */
   function estimateBudget(plan, cities) {
     const t = { flight: plan.flightKrw / plan.rate, stay: 0, food: 0, transport: 0, sights: 0, shopping: 0 };
-    plan.stops.forEach((s, i) => {
-      const c = cities[s.city]; if (!c) return;
-      const days = s.nights + (i === plan.stops.length - 1 ? 1 : 0);
-      t.stay += s.nights * c.daily.hotel / 2;
-      for (const k of ['food', 'transport', 'sights', 'shopping']) t[k] += days * c.daily[k];
+    const n = plan.days.length;
+    plan.cities.forEach((id, i) => {
+      const c = id && cities[id]; if (!c) return;
+      if (i < n - 1) t.stay += c.daily.hotel / 2; // 마지막 날은 숙박 없음
+      for (const k of ['food', 'transport', 'sights', 'shopping']) t[k] += c.daily[k];
     });
     return CATS.map(([key, label]) => {
       const auto = key === 'flight' ? t[key] : Math.round(t[key]);
@@ -127,6 +124,6 @@
   const fmtYen = y => '¥' + Math.round(y).toLocaleString('ko-KR');
   const fmtKrw = w => Math.round(w).toLocaleString('ko-KR') + '원';
 
-  const api = { CATS, uid, defaultPlan, normalizePlan, buildDays, syncDays, estimateBudget, moveItem, sortDay, placeItem, encodePlan, decodePlan, yenToKrw, fmtYen, fmtKrw };
+  const api = { CATS, uid, defaultPlan, normalizePlan, stopsOf, estimateBudget, moveItem, sortDay, placeItem, encodePlan, decodePlan, yenToKrw, fmtYen, fmtKrw };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.JTP = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
