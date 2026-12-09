@@ -61,7 +61,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 .pref.pop{animation:spring .75s linear both}
 @keyframes spring{0%{transform:none;filter:none}18%{transform:translateY(calc(-13px * var(--u,1))) scale(1.12)}36%{transform:translateY(calc(-2px * var(--u,1))) scale(1.02)}52%{transform:translateY(calc(-8px * var(--u,1))) scale(1.08)}68%{transform:translateY(calc(-4px * var(--u,1))) scale(1.04)}84%{transform:translateY(calc(-6px * var(--u,1))) scale(1.06)}100%{transform:translateY(calc(-5px * var(--u,1))) scale(1.05);filter:drop-shadow(0 calc(8px * var(--u,1)) calc(5px * var(--u,1)) rgb(0 0 0/.3))}}
 .pref:focus{outline:none}.pref:focus-visible path{stroke:var(--ind);stroke-width:3}
-.plab{fill:var(--ink);font-weight:600;pointer-events:none;paint-order:stroke;stroke:var(--land);stroke-linejoin:round;transition:fill .2s}
+.plab{display:none;fill:var(--ink);font-weight:600;pointer-events:none;paint-order:stroke;stroke:var(--land);stroke-linejoin:round;transition:fill .2s}
 .plab.has{font-weight:800;fill:var(--ind)}.plab.sel{fill:var(--ver)}
 .pcity{font-weight:700;fill:var(--mut)}.plab.sel .pcity{fill:var(--ver)}
 .zctl{position:absolute;top:10px;right:10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:flex-end;max-width:calc(100% - 20px)}
@@ -161,3 +161,8 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 @keyframes card{from{transform:translateY(10px);opacity:0}}
 @media(max-width:700px){.mcard{position:static;width:auto;margin-top:8px}}
 @media(prefers-reduced-motion:reduce){.mcard{animation:none}}
+
+#map.zoomed .plab{display:inline}
+.mlab{display:none;fill:var(--ind);font-weight:800;pointer-events:none;paint-order:stroke;stroke:var(--land);stroke-linejoin:round}
+.mlab.major,.mlab.on,.mlab.sel{display:inline}.mlab.sel{fill:var(--ver)}
+#map.zoomed .mlab{display:none}

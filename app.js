@@ -71,8 +71,12 @@ function buildMap() {
     const sub = city && C[city].name !== name ? `<tspan class="pcity" x="${p.lx}" dy="1.15em">${C[city].name}</tspan>` : '';
     return `<text class="plab${city ? ' has' : ''}" data-pref="${p.iso}" data-r="${p.lr}" data-n="${name.length}" data-two="${sub ? 1 : 0}" x="${p.lx}" y="${p.ly}" text-anchor="middle" dominant-baseline="central">${esc(name)}${sub}</text>`;
   }).join('');
+  const majors = Object.keys(C).map(id => {
+    const p = PREFS_BY[C[id].pref];
+    return `<text class="mlab${C[id].major ? ' major' : ''}" data-city="${id}" data-pref="${p.iso}" x="${p.lx}" y="${p.ly}" text-anchor="middle" dominant-baseline="central">${C[id].name}</text>`;
+  }).join('');
   svg.innerHTML = `<rect class="inset" x="70" y="40" width="210" height="190" rx="14"/><text class="insetl" x="84" y="70">오키나와</text>
-    <g id="m-prefs">${prefs}</g><polyline class="rline" id="m-route" points=""/><g id="m-plabels">${plabels}</g>`;
+    <g id="m-prefs">${prefs}</g><polyline class="rline" id="m-route" points=""/><g id="m-plabels">${plabels}</g><g id="m-major">${majors}</g>`;
   void NS;
   setVB(vb);
 }
@@ -86,7 +90,7 @@ function setVB(next) {
   const cw = svg.clientWidth || 580, ch = svg.clientHeight || 640;
   const u = Math.max(vb.w / cw, vb.h / ch);
   svg.style.setProperty('--u', u.toFixed(4));
-  svg.classList.toggle('zoomed', z >= 2.2);
+  svg.classList.toggle('zoomed', z >= 1.6);
   svg.classList.toggle('panning-ok', z > 1.001);
   // 도시 이름은 확대해도 점 옆에 붙어 있게 (오프셋을 화면 크기 기준으로)
   // 지역명: 지역 안쪽 여유 폭에 맞춰 글자 크기 (화면 9~16px), 두 줄이면 위로 반 줄
@@ -101,6 +105,7 @@ function setVB(next) {
     t.setAttribute('x', pref.lx); if (sub) sub.setAttribute('x', pref.lx);
     t.removeAttribute('transform');
   });
+  svg.querySelectorAll('.mlab').forEach(t => { t.setAttribute('font-size', (15 * u).toFixed(2)); t.setAttribute('stroke-width', (3 * u).toFixed(2)); });
   spreadLabels(u);
   $('z-level').textContent = `${z.toFixed(1)}배`;
   $('z-out').disabled = z <= 1.001; $('z-reset').disabled = z <= 1.001; $('z-in').disabled = z >= M.MAX_Z - 0.01;
@@ -108,8 +113,9 @@ function setVB(next) {
 
 /* 겹치는 지역명끼리 밀어내기 (좁은 지역이 더 많이 움직임, 최대 화면 28px) */
 function spreadLabels(u) {
-  const ts = [...svg.querySelectorAll('.plab')];
-  const L = ts.map(t => { const b = t.getBBox(); return { t, x: b.x, y: b.y, w: b.width, h: b.height, dx: 0, dy: 0, r: +t.dataset.r }; });
+  const ts = [...svg.querySelectorAll(svg.classList.contains('zoomed') ? '.plab' : '.mlab')].filter(t => getComputedStyle(t).display !== 'none');
+  svg.querySelectorAll('.plab,.mlab').forEach(t => t.removeAttribute('transform'));
+  const L = ts.map(t => { const b = t.getBBox(); return { t, x: b.x, y: b.y, w: b.width, h: b.height, dx: 0, dy: 0, r: +(t.dataset.r || PREFS_BY[t.dataset.pref].lr) }; });
   const pad = 1.5 * u, lim = 28 * u;
   for (let it = 0; it < 40; it++) {
     let moved = false;
@@ -149,6 +155,11 @@ function drawMap(pop) {
     t.classList.toggle('on', inRoute.has(t.dataset.pref));
     t.classList.toggle('sel', t.dataset.pref === selPref);
   });
+  $('m-major').querySelectorAll('.mlab').forEach(t => {
+    t.classList.toggle('on', routeCities.has(t.dataset.city));
+    t.classList.toggle('sel', t.dataset.pref === selPref);
+  });
+  setVB(vb);
   const pts = plan.stops.filter(s => s.city !== 'naha').map(s => cityXY(s.city).join(','));
   $('m-route').setAttribute('points', pts.length > 1 ? pts.join(' ') : '');
   $('city-chips').innerHTML = Object.entries(C).map(([id, c]) =>
@@ -338,7 +349,11 @@ svg.addEventListener('pointermove', e => {
     if (gesture.d > 0) setVB(M.zoomAt(gesture.vb, d / gesture.d, gesture.mid.x, gesture.mid.y));
   }
 });
-const endPtr = e => { ptrs.delete(e.pointerId); if (!ptrs.size) gesture = null; else if (ptrs.size === 1) gesture = null; };
+const endPtr = e => {
+  ptrs.delete(e.pointerId);
+  if (!ptrs.size) { gesture = null; return; }
+  if (ptrs.size === 1) { const [r] = [...ptrs.values()]; gesture = { type: 'pan', x: r.x, y: r.y, vb: { ...vb }, scale: 1 / svg.getScreenCTM().a }; moved = true; }
+};
 svg.addEventListener('pointerup', endPtr); svg.addEventListener('pointercancel', endPtr);
 svg.addEventListener('click', e => {
   if (moved) { moved = false; return; }
@@ -348,16 +363,27 @@ svg.addEventListener('click', e => {
 svg.addEventListener('dblclick', e => { e.preventDefault(); const p = toMap(e.clientX, e.clientY); setVB(M.zoomAt(vb, 2, p.x, p.y)); });
 let hintT;
 svg.addEventListener('wheel', e => {
-  if (!(e.ctrlKey || e.metaKey)) { const h = $('z-hint'); h.classList.add('show'); clearTimeout(hintT); hintT = setTimeout(() => h.classList.remove('show'), 1200); return; }
-  e.preventDefault();
-  const p = toMap(e.clientX, e.clientY);
-  setVB(M.zoomAt(vb, Math.exp(-e.deltaY * 0.01), p.x, p.y));
+  if (e.ctrlKey || e.metaKey) {
+    e.preventDefault();
+    const p = toMap(e.clientX, e.clientY);
+    setVB(M.zoomAt(vb, Math.exp(-e.deltaY * 0.01), p.x, p.y));
+    return;
+  }
+  if (M.zoomOf(vb) > 1.001) { // 확대 중: 스크롤로 지도 이동
+    e.preventDefault();
+    const s = 1 / svg.getScreenCTM().a, k = e.deltaMode === 1 ? 16 : 1;
+    setVB(M.panBy(vb, -e.deltaX * s * k, -e.deltaY * s * k));
+    return;
+  }
+  const h = $('z-hint'); h.classList.add('show'); clearTimeout(hintT); hintT = setTimeout(() => h.classList.remove('show'), 1400);
 }, { passive: false });
 svg.addEventListener('keydown', e => {
   const g = e.target.closest('[data-pref]');
   if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pickPref(g.dataset.pref); }
   if (e.key === '+' || e.key === '=') zoomCenter(1.6);
   if (e.key === '-') zoomCenter(1 / 1.6);
+  const step = vb.w * 0.12, dir = { ArrowLeft: [step, 0], ArrowRight: [-step, 0], ArrowUp: [0, step], ArrowDown: [0, -step] }[e.key];
+  if (dir && M.zoomOf(vb) > 1.001) { e.preventDefault(); setVB(M.panBy(vb, dir[0], dir[1])); }
 });
 function zoomCenter(f) { setVB(M.zoomAt(vb, f, vb.x + vb.w / 2, vb.y + vb.h / 2)); }
 function zoomToPref(iso) {
