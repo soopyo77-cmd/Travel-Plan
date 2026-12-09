@@ -12,15 +12,18 @@
     ['transport', '교통'], ['sights', '관광'], ['shopping', '쇼핑'],
   ];
 
+  /* 기준 환율: 1엔 = RATE원 (한국무역협회 2026-12-08 고시 100엔 = 818.6원) */
+  const RATE = 8.186, RATE_AT = '2026-12-08';
   function defaultPlan() {
-    return { v: 1, people: 2, rate: 9.4, flightKrw: 0, overrides: {}, days: [[]], cities: [null], checklist: [] };
+    return { v: 1, people: 2, rate: RATE, flightKrw: 0, overrides: {}, days: [[]], cities: [null], checklist: [] };
   }
 
   function normalizePlan(raw, cities) {
     const r = raw && typeof raw === 'object' ? raw : {};
     const p = defaultPlan();
     p.people = Math.max(1, Math.min(30, Math.round(num(r.people, 2)) || 1));
-    p.rate = num(r.rate, 9.4) > 0 ? num(r.rate, 9.4) : 9.4;
+    p.rate = num(r.rate, RATE) > 0 ? num(r.rate, RATE) : RATE;
+    if (p.rate === 9.4) p.rate = RATE; // 예전 기본값(940원)을 그대로 쓰던 계획은 새 기준 환율로
     p.flightKrw = Math.max(0, num(r.flightKrw));
     const known = cities || (root.JTP_CITIES || null);
     const ok = c => typeof c === 'string' && (!known || !!known[c]);
@@ -124,6 +127,6 @@
   const fmtYen = y => '¥' + Math.round(y).toLocaleString('ko-KR');
   const fmtKrw = w => Math.round(w).toLocaleString('ko-KR') + '원';
 
-  const api = { CATS, uid, defaultPlan, normalizePlan, stopsOf, estimateBudget, moveItem, sortDay, placeItem, encodePlan, decodePlan, yenToKrw, fmtYen, fmtKrw };
+  const api = { RATE, RATE_AT, CATS, uid, defaultPlan, normalizePlan, stopsOf, estimateBudget, moveItem, sortDay, placeItem, encodePlan, decodePlan, yenToKrw, fmtYen, fmtKrw };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.JTP = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

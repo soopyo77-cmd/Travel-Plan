@@ -223,7 +223,6 @@ li.stop.dragging,.citem.dragging,.srow.dragging{opacity:0;height:0;min-height:0;
 .adday{align-self:start}
 .below{display:block}
 .day h3 .ib{width:28px;height:28px;font-size:13px}
-.day .item .tt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .adday{min-height:40px}
 
 /* 그래프 조각: 지도처럼 스프링으로 튀어나옴 */
@@ -254,3 +253,11 @@ li.stop.dragging,.citem.dragging,.srow.dragging{opacity:0;height:0;min-height:0;
 .day .item .ib.x:hover,.day h3 .ib.x:hover,.citem .ib.x:hover{background:var(--alt);color:var(--ink)}
 .citem{padding-right:22px}
 .day h3{padding-right:24px}
+
+/* 줄바꿈: 단어(띄어쓰기) 단위로, 넘치면 그때만 끊기 */
+body{word-break:keep-all;overflow-wrap:anywhere;line-break:strict}
+.day .item .tt{white-space:normal}
+.day .item{align-items:flex-start}
+.day .item .meta{padding-top:1px}
+#rate-at{font-size:12px;color:var(--mut);margin-left:6px;padding:2px 4px;white-space:nowrap}
+#rate-at{font-family:inherit;background:none;border:0;cursor:pointer;text-decoration:underline;text-underline-offset:2px;min-height:0}

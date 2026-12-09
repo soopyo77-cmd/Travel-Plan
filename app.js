@@ -13,7 +13,7 @@ const DEFAULT_CHECK = [
 ].map(([group, text]) => ({ id: L.uid(), group, text, done: false }));
 
 function samplePlan() {
-  const p = L.normalizePlan({ people: 2, rate: 9.4, flightKrw: 350000, cities: ['osaka', 'osaka', 'kyoto', 'kyoto', 'kyoto'], checklist: DEFAULT_CHECK }, C);
+  const p = L.normalizePlan({ people: 2, rate: L.RATE, flightKrw: 350000, cities: ['osaka', 'osaka', 'kyoto', 'kyoto', 'kyoto'], checklist: DEFAULT_CHECK }, C);
   const it = (time, title, yen = 0) => ({ id: L.uid(), time, title, note: '', yen });
   p.days[0] = [it('11:00', '간사이공항 도착 → 난바 (라피트)', 1450), it('14:00', '체크인 · 호텔 빌라 폰테뉴 그랜드 오사카 우메다 (우메다)'), it('18:00', '타코야키 · 도톤보리', 800)];
   p.days[1] = [it('10:00', '오사카성'), it('13:00', '쿠로몬시장 해산물 · 닛폰바시', 3000), it('19:00', '쿠시카츠 · 신세카이', 2500)];
@@ -332,7 +332,7 @@ function drawCheck() {
 }
 
 function render() {
-  $('f-rate').value = +(plan.rate * 100).toFixed(1); $('f-flight').value = plan.flightKrw || '';
+  $('f-rate').value = +(plan.rate * 100).toFixed(1); $('rate-at').textContent = Math.abs(plan.rate - L.RATE) < 1e-9 ? `${L.RATE_AT} 기준` : `기준 ${(L.RATE * 100).toFixed(1)}원`; $('f-flight').value = plan.flightKrw || '';
   $('sum-line').textContent = isSample ? '예시 계획(오사카·교토 4박 5일)이 열려 있어요. 지도에서 도시를 고르면 선택한 Day의 도시가 바뀌어요. 또는 "새 계획으로 시작"을 눌러 바꿔 보세요.' : '일정표에서 Day를 고르고 지도에서 도시를 누르면, 그 날의 도시와 예산이 자동으로 바뀌어요.';
   drawMap(); drawPanel(); drawBudget(); drawDays(); drawCheck();
 }
@@ -451,6 +451,7 @@ $('city-panel').addEventListener('click', e => {
 });
 
 $('settings').addEventListener('submit', e => e.preventDefault());
+$('rate-at').addEventListener('click', () => { const p = clone(); p.rate = L.RATE; commit(p); setTimeout(() => convert('krw')); toast(`기준 환율 100엔 = ${(L.RATE * 100).toFixed(1)}원으로 맞췄어요`); });
 /* 환전 계산: 한쪽을 넣으면 다른 쪽이 자동으로 */
 function convert(from) {
   const k = $('cv-krw'), y = $('cv-yen');
