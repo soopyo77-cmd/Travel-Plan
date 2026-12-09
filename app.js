@@ -230,7 +230,7 @@ function drawBudget() {
   const rows = L.estimateBudget(plan, C), total = rows.reduce((a, r) => a + r.yen, 0);
   const nDays = plan.days.length;
   $('budget-title').textContent = total ? `1인 예산 ${krw(total)}` : '예산';
-  $('btable').innerHTML = rows.map(r => `<tr><td><span class="sw" style="background:${COLORS[r.key]}"></span>${r.label}${r.manual ? '<span class="man">직접</span>' : ''}</td>
+  $('btable').innerHTML = rows.map(r => `<tr data-k="${r.key}"><td><span class="sw" style="background:${COLORS[r.key]}"></span>${r.label}${r.manual ? '<span class="man">직접</span>' : ''}</td>
     <td class="r">${won(r.yen)}</td>
     <td class="r"><input type="number" min="0" step="10000" inputmode="numeric" data-ov="${r.key}" value="${r.manual ? Math.round(r.yen * plan.rate) : ''}" placeholder="${Math.round(r.auto * plan.rate).toLocaleString('ko-KR')}" aria-label="${r.label} 직접 입력 (원)"></td></tr>`).join('')
     + `<tr class="tot"><td><b>합계</b></td><td class="r">${won(total)}</td><td></td></tr>`;
@@ -249,14 +249,37 @@ function drawDonut(rows, total) {
   for (const row of rows) {
     if (!row.yen) continue;
     const sweep = (row.yen / total) * Math.PI * 2, b = a + Math.min(sweep, Math.PI * 2 - 1e-4), big = sweep > Math.PI ? 1 : 0;
-    out += `<path fill="${COLORS[row.key]}" stroke="var(--alt)" stroke-width="2" d="M${pt(a, R)}A${R},${R} 0 ${big} 1 ${pt(b, R)}L${pt(b, r)}A${r},${r} 0 ${big} 0 ${pt(a, r)}Z"><title>${row.label} ${Math.round(row.yen / total * 100)}%</title></path>`;
+    const m0 = a + Math.min(sweep, Math.PI * 2 - 1e-4) / 2;
+    out += `<path class="slice" data-k="${row.key}" style="--dx:${Math.cos(m0).toFixed(3)};--dy:${Math.sin(m0).toFixed(3)};transform-origin:${cx}px ${cy}px" fill="${COLORS[row.key]}" stroke="var(--alt)" stroke-width="2" d="M${pt(a, R)}A${R},${R} 0 ${big} 1 ${pt(b, R)}L${pt(b, r)}A${r},${r} 0 ${big} 0 ${pt(a, r)}Z"><title>${row.label} ${Math.round(row.yen / total * 100)}%</title></path>`;
     const mid = (a + b) / 2, pct = Math.round(row.yen / total * 100);
-    if (pct >= 6 && W > 240) out += `<text x="${pt(mid, (R + r) / 2).split(',')[0]}" y="${+pt(mid, (R + r) / 2).split(',')[1] + 5}" text-anchor="middle" fill="#fff" font-size="13" font-weight="800">${pct}%</text>`;
+    if (pct >= 6 && W > 240) out += `<text x="${pt(mid, (R + r) / 2).split(',')[0]}" y="${+pt(mid, (R + r) / 2).split(',')[1] + 5}" text-anchor="middle" fill="#fff" font-size="13" font-weight="800" pointer-events="none">${pct}%</text>`;
     a = b;
   }
-  out += `<text x="${cx}" y="${cy - 6}" text-anchor="middle" fill="var(--mut)" font-size="13">총예산</text><text x="${cx}" y="${cy + 18}" text-anchor="middle" fill="var(--ink)" font-size="${R > 110 ? 22 : 17}" font-weight="800">${krw(total)}</text>`;
+  out += `<text id="dn-l" x="${cx}" y="${cy - 6}" text-anchor="middle" fill="var(--mut)" font-size="13" pointer-events="none">총예산</text><text id="dn-v" x="${cx}" y="${cy + 18}" text-anchor="middle" fill="var(--ink)" font-size="${R > 110 ? 22 : 17}" font-weight="800" pointer-events="none">${krw(total)}</text>`;
   svgDonut.innerHTML = out;
+  donutRows = { rows, total };
+  if (hiKey) highlight(hiKey, false);
 }
+/* 그래프 ↔ 표: 마우스를 올리면 조각이 튀어나오고 같은 항목이 강조됨 */
+let donutRows = null, hiKey = null;
+function highlight(k, spring = true) {
+  hiKey = k;
+  svgDonut.querySelectorAll('.slice').forEach(s => {
+    const on = s.dataset.k === k;
+    s.classList.toggle('dim', !!k && !on);
+    if (on && spring) { s.classList.remove('pop'); void s.getBoundingClientRect(); s.classList.add('pop'); }
+    if (!on) s.classList.remove('pop');
+  });
+  $('btable').querySelectorAll('tr[data-k]').forEach(tr => tr.classList.toggle('hi', tr.dataset.k === k));
+  const l = $('dn-l'), v = $('dn-v'); if (!l || !donutRows) return;
+  const r = k && donutRows.rows.find(x => x.key === k);
+  if (r && r.yen) { l.textContent = `${r.label} ${Math.round(r.yen / donutRows.total * 100)}%`; v.textContent = krw(r.yen); }
+  else { l.textContent = '총예산'; v.textContent = krw(donutRows.total); }
+}
+svgDonut.addEventListener('pointerover', e => { const s = e.target.closest('.slice'); if (s && s.dataset.k !== hiKey) highlight(s.dataset.k); });
+svgDonut.addEventListener('pointerleave', () => highlight(null));
+$('btable').addEventListener('pointerover', e => { const tr = e.target.closest('tr[data-k]'); if (tr && tr.dataset.k !== hiKey) highlight(tr.dataset.k); });
+$('btable').addEventListener('pointerleave', () => highlight(null));
 const donutObs = new ResizeObserver(() => drawBudget());
 donutObs.observe(svgDonut);
 

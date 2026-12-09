@@ -136,7 +136,7 @@ body.dragging-item{cursor:grabbing;user-select:none;-webkit-user-select:none}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 @media(max-width:860px){.grid2,.bud,.below{grid-template-columns:minmax(0,1fr)}.fig{min-height:min(var(--donut),340px)}}
 @media(max-width:600px){table{font-size:calc(13px*var(--fz))}.btable th,.btable td{padding:6px 4px}.btable input{width:84px}.days{grid-template-columns:minmax(0,1fr)}}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}.pref.pop{animation:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}.pref.pop,.slice.pop{animation:none}}
 
 /* 디자인 설정 패널 */
 .ds-open{position:fixed;right:16px;bottom:16px;z-index:15;display:flex;align-items:center;gap:8px;font:inherit;font-weight:700;font-size:15px;padding:10px 16px;min-height:48px;border-radius:999px;border:0;background:var(--ink);color:var(--bg);cursor:pointer;box-shadow:0 6px 20px rgb(0 0 0/.2)}
@@ -225,3 +225,13 @@ li.stop.dragging,.citem.dragging,.srow.dragging{opacity:0;height:0;min-height:0;
 .day h3 .ib{width:28px;height:28px;font-size:13px}
 .day .item .tt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .adday{min-height:40px}
+
+/* 그래프 조각: 지도처럼 스프링으로 튀어나옴 */
+.slice{cursor:pointer;transition:opacity .2s}
+.slice.dim{opacity:.35}
+.slice.pop{animation:dspring .7s linear both}
+@keyframes dspring{0%{transform:none}18%{transform:translate(calc(var(--dx)*14px),calc(var(--dy)*14px)) scale(1.08)}36%{transform:translate(calc(var(--dx)*4px),calc(var(--dy)*4px)) scale(1.01)}52%{transform:translate(calc(var(--dx)*10px),calc(var(--dy)*10px)) scale(1.06)}68%{transform:translate(calc(var(--dx)*6px),calc(var(--dy)*6px)) scale(1.03)}84%{transform:translate(calc(var(--dx)*8px),calc(var(--dy)*8px)) scale(1.05)}100%{transform:translate(calc(var(--dx)*7px),calc(var(--dy)*7px)) scale(1.04);filter:drop-shadow(0 6px 5px rgb(0 0 0/.25))}}
+.btable tr[data-k] td{transition:background .2s}
+.btable tr.hi td{background:var(--alt);font-weight:800}
+.btable tr.hi .sw{transform:scale(1.35);transition:transform .2s}
+#donut{overflow:visible}
