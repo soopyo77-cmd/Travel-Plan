@@ -13,7 +13,7 @@ const DEFAULT_CHECK = [
 ].map(([group, text]) => ({ id: L.uid(), group, text, done: false }));
 
 function samplePlan() {
-  const p = L.normalizePlan({ people: 2, rate: L.RATE, flightKrw: 350000, cities: ['osaka', 'osaka', 'kyoto', 'kyoto', 'kyoto'], checklist: DEFAULT_CHECK }, C);
+  const p = L.normalizePlan({ people: 2, rate: L.RATE, flightKrw: 350000, cashKrw: 200000, cities: ['osaka', 'osaka', 'kyoto', 'kyoto', 'kyoto'], checklist: DEFAULT_CHECK }, C);
   const it = (time, title, yen = 0) => ({ id: L.uid(), time, title, note: '', yen });
   p.days[0] = [it('11:00', '간사이공항 도착 → 난바 (라피트)', 1450), it('14:00', '체크인 · 호텔 빌라 폰테뉴 그랜드 오사카 우메다 (우메다)'), it('18:00', '타코야키 · 도톤보리', 800)];
   p.days[1] = [it('10:00', '오사카성'), it('13:00', '쿠로몬시장 해산물 · 닛폰바시', 3000), it('19:00', '쿠시카츠 · 신세카이', 2500)];
@@ -33,7 +33,7 @@ function commit(p) { plan = L.normalizePlan(p, C); activeDay = Math.min(activeDa
 const clone = () => JSON.parse(JSON.stringify(plan));
 
 let tt;
-function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 2200); }
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove("show"), 1900); }
 function ask(msg) {
   return new Promise(res => {
     $('d-msg').textContent = msg; $('dialog').hidden = false; $('d-yes').focus();
@@ -242,10 +242,14 @@ function drawBudget() {
   const rows = L.estimateBudget(plan, C), total = rows.reduce((a, r) => a + r.yen, 0);
   const nDays = plan.days.length;
   $('budget-title').textContent = total ? `1인 예산 ${krw(total)}` : '예산';
-  $('btable').innerHTML = rows.map(r => `<tr data-k="${r.key}"><td><span class="sw" style="background:${COLORS[r.key]}"></span>${r.label}${r.manual ? '<span class="man">직접</span>' : ''}</td>
+  const ae = document.activeElement, keep = ae && $('btable').contains(ae) ? (ae.dataset.cash ? '[data-cash]' : `[data-ov="${ae.dataset.ov}"]`) : null; // 다시 그려도 입력 중인 칸 유지
+  $('btable').innerHTML = rows.map(r => `<tr data-k="${r.key}"><td><span class="sw" style="background:${COLORS[r.key]}"></span>${r.label}${r.manual ? '<span class="man">직접</span>' : ''}${r.key === 'shopping' ? '<span class="man">환전 금액</span>' : ''}</td>
     <td class="r">${won(r.yen)}</td>
-    <td class="r"><input type="number" min="0" step="10000" inputmode="numeric" data-ov="${r.key}" value="${r.manual ? Math.round(r.yen * plan.rate) : ''}" placeholder="${Math.round(r.auto * plan.rate).toLocaleString('ko-KR')}" aria-label="${r.label} 직접 입력 (원)"></td></tr>`).join('')
+    <td class="r">${r.key === 'shopping'
+      ? `<input type="number" min="0" step="10000" inputmode="numeric" data-cash="1" value="${plan.cashKrw || ''}" placeholder="환전할 금액" aria-label="쇼핑 = 환전 금액 (원)">`
+      : `<input type="number" min="0" step="10000" inputmode="numeric" data-ov="${r.key}" value="${r.manual ? Math.round(r.yen * plan.rate) : ''}" placeholder="${Math.round(r.auto * plan.rate).toLocaleString('ko-KR')}" aria-label="${r.label} 직접 입력 (원)">`}</td></tr>`).join('')
     + `<tr class="tot"><td><b>합계</b></td><td class="r">${won(total)}</td><td></td></tr>`;
+  if (keep) $('btable').querySelector(keep)?.focus();
   $('kpis').innerHTML = `
     <div class="kpi"><b>${nDays > 1 ? `${nDays - 1}박 ${nDays}일` : '당일'}</b><span>${L.stopsOf(plan).map(s => C[s.city].name).join(' → ') || '도시 미정'}</span></div>
     <div class="kpi"><b>${krw(total)}<small>${L.fmtYen(total)}</small></b><span class="krw">1인 총예산</span></div>`;
@@ -337,7 +341,8 @@ function drawCheck() {
 }
 
 function render() {
-  $('f-rate').value = +(plan.rate * 100).toFixed(1); rateLabel(); $('f-flight').value = plan.flightKrw || '';
+  $('f-rate').value = +(plan.rate * 100).toFixed(1); rateLabel();
+  if (document.activeElement !== $('cv-krw') && document.activeElement !== $('cv-yen')) { $('cv-krw').value = plan.cashKrw || ''; $('cv-yen').value = plan.cashKrw ? Math.round(plan.cashKrw / plan.rate) : ''; } $('f-flight').value = plan.flightKrw || '';
   $('sum-line').textContent = isSample ? '예시 계획(오사카·교토 4박 5일)이 열려 있어요. 지도에서 도시를 고르면 선택한 Day의 도시가 바뀌어요. 또는 "새 계획으로 시작"을 눌러 바꿔 보세요.' : '일정표에서 Day를 고르고 지도에서 도시를 누르면, 그 날의 도시와 예산이 자동으로 바뀌어요.';
   drawMap(); drawPanel(); drawBudget(); drawDays(); drawCheck();
 }
@@ -491,6 +496,11 @@ function convert(from) {
 }
 $('cv-krw').addEventListener('input', () => convert('krw'));
 $('cv-yen').addEventListener('input', () => convert('yen'));
+/* 환전 금액 = 쇼핑 예산 (원으로 저장, 엔은 환율로 계산) */
+function setCash(krwVal) { const v = Math.max(0, Math.round(krwVal)); if (v === (plan.cashKrw || 0)) return; const p = clone(); p.cashKrw = v; commit(p); }
+// change는 다른 칸을 누를 때(포커스가 옮겨 가기 전) 일어나서, 한 박자 늦게 반영해야 누른 칸이 그대로 선택돼요
+$('cv-krw').addEventListener('change', () => { const v = +$('cv-krw').value || 0; setTimeout(() => setCash(v)); });
+$('cv-yen').addEventListener('change', () => { const v = (+$('cv-yen').value || 0) * plan.rate; setTimeout(() => setCash(v)); });
 $('settings').addEventListener('change', e => {
   if (e.target.id && e.target.id.startsWith('cv-')) return;
   const p = clone(), v = e.target.value;
@@ -500,9 +510,10 @@ $('settings').addEventListener('change', e => {
 });
 
 $('btable').addEventListener('change', e => {
+  if (e.target.dataset.cash) { const v = +e.target.value || 0; setTimeout(() => setCash(v)); return; }
   const k = e.target.dataset.ov; if (!k) return;
-  const p = clone(); if (e.target.value === '') delete p.overrides[k]; else p.overrides[k] = Math.max(0, +e.target.value) / plan.rate; // 원으로 받아 엔으로 저장
-  commit(p);
+  const v = e.target.value;
+  setTimeout(() => { const p = clone(); if (v === '') delete p.overrides[k]; else p.overrides[k] = Math.max(0, +v) / plan.rate; commit(p); }); // 원으로 받아 엔으로 저장
 });
 
 const days = $('days');

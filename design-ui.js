@@ -6,7 +6,7 @@ let design = D.designDefaults();
 try { const raw = localStorage.getItem(KEY); if (raw) design = D.normalizeDesign(JSON.parse(raw)); } catch (e) { /* 저장소 없음 */ }
 
 let tt;
-function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 2200); }
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove("show"), 1900); }
 const fmt = (s, v) => s.unit === '배' ? `${(+v).toFixed(2).replace(/0$/, '')}배` : `${v}${s.unit}`;
 
 function apply() {

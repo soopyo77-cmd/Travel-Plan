@@ -104,3 +104,10 @@ test('placeItem drops into an hour slot and keeps the day sorted by time', () =>
   p = L.placeItem(p, 0, 0, 0, null, null);         // b → 시간 미정 goes first
   assert.deepEqual(p.days[0].map(x => x.id + x.time), ['b', 'a09:00', 'c12:00']);
 });
+
+test('shopping budget is the exchanged cash (KRW) converted at the plan rate', () => {
+  const p = plan({ rate: 8, cashKrw: 160000, cities: ['tokyo', 'tokyo'], overrides: { shopping: 1 } });
+  const s = L.estimateBudget(p, CITIES).find(r => r.key === 'shopping');
+  assert.equal(s.yen, 20000); assert.equal(s.manual, false);
+  assert.equal(L.estimateBudget(plan({ cities: ['tokyo'] }), CITIES).find(r => r.key === 'shopping').yen, 0);
+});
