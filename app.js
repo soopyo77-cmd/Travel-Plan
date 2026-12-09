@@ -16,7 +16,7 @@ function samplePlan() {
   let p = L.normalizePlan({ people: 2, rate: 9.4, flightKrw: 350000, stops: [{ city: 'osaka', nights: 2 }, { city: 'kyoto', nights: 2 }], checklist: DEFAULT_CHECK }, C);
   p = L.syncDays(p);
   const it = (time, title, yen = 0) => ({ id: L.uid(), time, title, note: '', yen });
-  p.days[0] = [it('11:00', '간사이공항 도착 → 난바 (라피트)', 1450), it('14:00', '호텔 체크인 · 비즈니스 호텔 (난바)'), it('18:00', '타코야키 · 도톤보리', 800)];
+  p.days[0] = [it('11:00', '간사이공항 도착 → 난바 (라피트)', 1450), it('14:00', '체크인 · 호텔 빌라 폰테뉴 그랜드 오사카 우메다 (우메다)'), it('18:00', '타코야키 · 도톤보리', 800)];
   p.days[1] = [it('10:00', '오사카성'), it('13:00', '쿠로몬시장 해산물 · 닛폰바시', 3000), it('19:00', '쿠시카츠 · 신세카이', 2500)];
   p.days[2] = [it('10:00', '교토로 이동 (한큐 전철)', 410), it('12:00', '니시키시장 꼬치·간식 · 니시키', 2000), it('16:00', '기온 산책')];
   p.days[3] = [it('08:00', '후시미이나리 신사'), it('13:00', '아라시야마 대나무숲'), it('15:00', '유도후 (두부 요리) · 아라시야마', 3500)];
@@ -50,6 +50,7 @@ async function copy(text, okMsg) {
 const krw = y => L.fmtKrw(L.yenToKrw(y, plan.rate));
 /* 원화가 기본, 엔화는 옆에 작게 */
 const won = y => `<span class="mny"><b>${krw(y)}</b><small>${L.fmtYen(y)}</small></span>`;
+const hotelsOf = id => window.JTP_HOTELS_SORT(window.JTP_HOTELS[id] || []);
 const gmap = q => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q);
 const dateOf = i => { if (!plan.start) return ''; const [y, m, d] = plan.start.split('-').map(Number); const dt = new Date(y, m - 1, d + i); return `${dt.getMonth() + 1}/${dt.getDate()}(${'일월화수목금토'[dt.getDay()]})`; };
 
@@ -233,10 +234,11 @@ function drawPanel() {
       <span class="p">${won(e.yen)}<small>1인</small></span>
       <button class="ib" data-act="eat" data-i="${i}" aria-label="${esc(e.name)} 일정에 추가">+</button></li>`).join('')}</ul>
     <h3 class="hrow">숙소 <a class="ext" href="${gmap(c.name + ' 호텔')}" target="_blank" rel="noopener">구글지도에서 숙소 찾기 ↗</a></h3>
-    <ul class="list">${c.stays.map((s, i) => `<li><div><span class="tier">${esc(s.tier)}</span><a class="nm" href="${gmap(s.area + ' ' + s.name + ' ' + c.ja)}" target="_blank" rel="noopener">${esc(s.name)} ↗</a><div class="k">${esc(s.area)}</div></div>
-      <span class="p">${won(s.yen)}<small>1박·1실</small></span>
-      <button class="ib" data-act="stay" data-i="${i}" aria-label="${esc(s.name)} 일정에 추가">+</button></li>`).join('')}</ul>
-    <p class="note">+ 를 누르면 이 도시의 첫날 일정에 추가돼요. 이름을 누르면 구글지도에서 별점·후기를 볼 수 있어요. 금액은 대략적인 추정치예요.</p>`;
+    <p class="note src2">여기어때 한국인 평점 높은 순 · 평가 500건 이상 · ${window.JTP_HOTELS_AT} 기준</p>
+    <ul class="list">${hotelsOf(sel).map((h, i) => `<li><div><a class="nm" href="${esc(h.url)}" target="_blank" rel="noopener">${esc(h.name)} ↗</a><div class="k">${esc(h.area)}</div></div>
+      <span class="p"><b class="star">★ ${h.rating.toFixed(1)}</b><small>평가 ${h.reviews.toLocaleString('ko-KR')}건</small></span>
+      <button class="ib" data-act="stay" data-i="${i}" aria-label="${esc(h.name)} 일정에 추가">+</button></li>`).join('')}</ul>
+    <p class="note">+ 를 누르면 이 도시의 첫날 일정에 추가돼요. 숙소 이름을 누르면 여기어때에서 최신 평점·가격을 볼 수 있어요. 음식 금액은 대략적인 추정치예요.</p>`;
 }
 
 /* ---------- 예산 ---------- */
@@ -416,7 +418,7 @@ $('city-panel').addEventListener('click', e => {
   if (b.dataset.act === 'add-city') { p.stops.push({ city: sel, nights: 2 }); commit(p); toast(`${c.name} 2박을 경로에 추가했어요`); }
   if (b.dataset.act === 'rm-city') { p.stops = p.stops.filter(s => s.city !== sel); commit(p); }
   if (b.dataset.act === 'eat') addItemForCity(sel, `${c.eats[i].name} · ${c.eats[i].area}`, c.eats[i].yen * plan.people);
-  if (b.dataset.act === 'stay') addItemForCity(sel, `체크인 · ${c.stays[i].name} (${c.stays[i].area})`, 0);
+  if (b.dataset.act === 'stay') { const h = hotelsOf(sel)[i]; addItemForCity(sel, `체크인 · ${h.name} (${h.area})`, 0); }
 });
 
 $('route').addEventListener('click', e => {

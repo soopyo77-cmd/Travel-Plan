@@ -1,0 +1,18 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
+globalThis.window = globalThis;
+require('../data.js'); require('../hotels.js');
+
+test('every city has Yeogi hotels sorted by rating, then review count', () => {
+  for (const id of Object.keys(window.JTP_CITIES)) {
+    const list = window.JTP_HOTELS_SORT(window.JTP_HOTELS[id] || []);
+    assert.ok(list.length >= 2 && list.length <= 5, id);
+    list.forEach((h, i) => {
+      assert.match(h.url, /^https:\/\/www\.yeogi\.com\/overseas-accommodations\/\d+$/, h.name);
+      assert.ok(h.rating > 0 && h.rating <= 10 && h.reviews >= 500, h.name);
+      if (i) { const p = list[i - 1]; assert.ok(p.rating > h.rating || (p.rating === h.rating && p.reviews >= h.reviews), h.name); }
+    });
+  }
+});

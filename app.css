@@ -96,6 +96,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 .hrow{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.ext{font-size:calc(13px*var(--fz));font-weight:600;color:var(--mut)}
 .mny{display:inline-flex;flex-wrap:wrap;align-items:baseline;justify-content:flex-end;column-gap:6px;white-space:nowrap;font-variant-numeric:tabular-nums}.mny small{font-size:.78em;color:var(--mut);font-weight:500}
 .daily .mny{justify-content:flex-start}.kpi b small{font-size:.45em;color:var(--mut);font-weight:600;margin-left:8px}
+.star{font-variant-numeric:tabular-nums}.src2{margin-top:-4px}
 .tier{font-size:calc(12px*var(--fz));padding:1px 8px;border-radius:999px;background:var(--bg);border:1px solid var(--line);margin-right:4px}
 .bud{grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);align-items:center}
 .fig{position:relative;min-height:var(--donut)}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
