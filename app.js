@@ -514,9 +514,11 @@ $('settings').addEventListener('submit', e => e.preventDefault());
 let LIVE = null;
 const baseRate = () => (LIVE ? LIVE.rate : L.RATE);
 function rateLabel() {
-  const b = $('rate-at'), md = d => `${d.getMonth() + 1}/${d.getDate()}`;
-  if (plan.rateManual) { b.textContent = `${LIVE ? '오늘' : '기준'} ${(baseRate() * 100).toFixed(1)}원으로`; b.disabled = false; }
-  else { b.textContent = LIVE ? `오늘 환율 · ${md(LIVE.at)} 업데이트` : `${L.RATE_AT} 기준`; b.disabled = true; }
+  const b = $('rate-at'), ymd = d => `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
+  const at = LIVE ? ymd(LIVE.at) : L.RATE_AT.replace(/-/g, '.');
+  $('rate-date').textContent = plan.rateManual ? `직접 입력 · 환율 ${at} 업데이트` : `${LIVE ? '실시간' : '기준'} · ${at} 업데이트`;
+  $('rate-date').classList.toggle('live', !!LIVE && !plan.rateManual);
+  b.hidden = !plan.rateManual; b.textContent = `${(baseRate() * 100).toFixed(1)}원으로 되돌리기`;
 }
 async function getJSON(url) {
   const ac = new AbortController(), t = setTimeout(() => ac.abort(), 6000);

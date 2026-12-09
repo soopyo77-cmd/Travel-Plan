@@ -335,3 +335,8 @@ input[type=number]{-moz-appearance:textfield;appearance:textfield}
 }
 @keyframes ctfade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.cols3 .col{animation:none!important}}
+/* 환율 업데이트 날짜 */
+.rdate{font-size:12px;color:var(--mut);margin-left:6px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.rdate.live::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:#2a9d5c;margin-right:5px;vertical-align:1px}
+.unit:has(#f-rate){flex-wrap:wrap}
+#rate-at[hidden]{display:none}
