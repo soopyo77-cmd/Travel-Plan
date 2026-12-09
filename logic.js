@@ -26,7 +26,8 @@
     if (p.rate === 9.4) p.rate = RATE;
     p.rateManual = !!r.rateManual; // 직접 고친 환율이면 실시간 환율로 덮어쓰지 않음 // 예전 기본값(940원)을 그대로 쓰던 계획은 새 기준 환율로
     p.flightKrw = Math.max(0, num(r.flightKrw));
-    p.cashKrw = Math.max(0, num(r.cashKrw)); // 환전 금액(원) = 쇼핑 예산
+    p.cashPct = Math.max(0, Math.min(100, Math.round(num(r.cashPct, 30)))); // 현지 경비 중 현금으로 낼 비율(%)
+    p.stayOnSite = !!r.stayOnSite; // 숙박비를 현지에서 결제하면 환전 계획에 포함
     const known = cities || (root.JTP_CITIES || null);
     const ok = c => typeof c === 'string' && (!known || !!known[c]);
     // 날짜별 도시. 예전 형식(stops: 도시·박수)은 날짜별로 풀어서 받음
@@ -62,18 +63,30 @@
 
   /* 모든 금액은 1인 기준. 숙박은 2인 1실 방값의 절반 */
   function estimateBudget(plan, cities) {
-    const t = { flight: plan.flightKrw / plan.rate, stay: 0, food: 0, transport: 0, sights: 0, shopping: (plan.cashKrw || 0) / plan.rate };
+    const t = { flight: plan.flightKrw / plan.rate, stay: 0, food: 0, transport: 0, sights: 0, shopping: 0 };
     const n = plan.days.length;
     plan.cities.forEach((id, i) => {
       const c = id && cities[id]; if (!c) return;
       if (i < n - 1) t.stay += c.daily.hotel / 2; // 마지막 날은 숙박 없음
-      for (const k of ['food', 'transport', 'sights']) t[k] += c.daily[k]; // 쇼핑은 환전 금액으로
+      for (const k of ['food', 'transport', 'sights', 'shopping']) t[k] += c.daily[k];
     });
     return CATS.map(([key, label]) => {
-      const auto = key === 'flight' || key === 'shopping' ? t[key] : Math.round(t[key]);
-      const manual = key !== 'shopping' && plan.overrides[key] !== undefined;
+      const auto = key === 'flight' ? t[key] : Math.round(t[key]);
+      const manual = plan.overrides[key] !== undefined;
       return { key, label, auto, manual, yen: manual ? plan.overrides[key] : auto };
     });
+  }
+
+  /* 2단계: 쓰는 곳(예산) → 내는 방법(환전 계획). 금액은 엔화
+     현지 경비 = 식비+교통+관광+쇼핑(+숙박, 현지 결제일 때)
+     교통은 IC카드 충전, 나머지를 현금 비율대로 현금(1,000엔 단위 올림) / 카드로 나눔 */
+  function cashPlan(plan, rows) {
+    const y = k => (rows.find(r => r.key === k) || { yen: 0 }).yen;
+    const local = y('food') + y('transport') + y('sights') + y('shopping') + (plan.stayOnSite ? y('stay') : 0);
+    const ic = Math.round(y('transport'));
+    const rest = Math.max(0, local - ic);
+    const cash = Math.min(Math.ceil(rest * plan.cashPct / 100 / 1000) * 1000, Math.ceil(rest / 1000) * 1000);
+    return { local: Math.round(local), ic, cash, card: Math.max(0, Math.round(rest - cash)) };
   }
 
   function moveItem(plan, fromDay, fromIdx, toDay, toIdx) {
@@ -129,6 +142,6 @@
   const fmtYen = y => '¥' + Math.round(y).toLocaleString('ko-KR');
   const fmtKrw = w => Math.round(w).toLocaleString('ko-KR') + '원';
 
-  const api = { RATE, RATE_AT, CATS, uid, defaultPlan, normalizePlan, stopsOf, estimateBudget, moveItem, sortDay, placeItem, encodePlan, decodePlan, yenToKrw, fmtYen, fmtKrw };
+  const api = { RATE, RATE_AT, CATS, cashPlan, uid, defaultPlan, normalizePlan, stopsOf, estimateBudget, moveItem, sortDay, placeItem, encodePlan, decodePlan, yenToKrw, fmtYen, fmtKrw };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.JTP = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

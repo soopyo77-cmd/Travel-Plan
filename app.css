@@ -279,3 +279,23 @@ body{word-break:keep-all;overflow-wrap:anywhere;line-break:strict}
 #map .plab,#map .mlab{pointer-events:auto;cursor:pointer}
 @media(prefers-reduced-motion:reduce){#map .plab,#map .mlab,#map .plab .pcity,#map.glide .plab,#map.glide .mlab{transition:none}#map.glide .lead,#map.glide .lead-dot{animation:none}}
 .dcap{text-align:center;margin:6px 0 0}
+
+/* ② 환전 계획 */
+.cashplan{margin-top:26px;background:var(--bg);border:1px solid var(--line);border-radius:calc(16px*var(--rad));padding:16px 18px}
+.cashplan h3{margin:0 0 10px;font-size:calc(19px*var(--fz))}.cashplan h3 small{font-size:calc(13px*var(--fz));color:var(--mut);font-weight:600;margin-left:6px}
+.cp-sum{display:flex;align-items:baseline;gap:10px;margin-bottom:10px}.cp-sum>span:first-child{color:var(--mut);font-size:calc(14px*var(--fz))}
+.cp-sum .mny b{font-size:calc(22px*var(--fz))}
+.cp-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.cp-box{display:flex;flex-direction:column;gap:3px;border:1px solid var(--line);border-radius:calc(12px*var(--rad));padding:10px 12px;background:var(--card)}
+.cp-box.cash{border-color:var(--ink);border-width:2px}
+.cp-t{font-weight:800;font-size:calc(14px*var(--fz))}.cp-s{font-size:calc(12px*var(--fz));color:var(--mut)}
+.cp-box .mny b{font-size:calc(18px*var(--fz))}
+.cp-ctrl{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;margin:14px 0 4px;font-size:calc(14px*var(--fz))}
+.cp-range{display:flex;align-items:center;gap:8px}.cp-range input{width:160px;min-height:0;padding:0;border:0;background:none;accent-color:var(--ink)}
+.cp-range output{font-weight:800;min-width:3em;font-variant-numeric:tabular-nums}
+.cp-chk{display:flex;align-items:center;gap:6px;cursor:pointer}.cp-chk input{width:18px;height:18px;min-height:0;accent-color:var(--ink)}
+.cp-cv{display:flex;align-items:center;gap:8px}
+@media(max-width:700px){.cp-grid{grid-template-columns:minmax(0,1fr)}}
+.cp-box .mny{align-self:flex-start}
+.cp-cv{white-space:nowrap;flex-wrap:wrap}
+@media(max-width:600px){.cp-cv .cv input{width:96px}}

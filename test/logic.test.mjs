@@ -105,9 +105,19 @@ test('placeItem drops into an hour slot and keeps the day sorted by time', () =>
   assert.deepEqual(p.days[0].map(x => x.id + x.time), ['b', 'a09:00', 'c12:00']);
 });
 
-test('shopping budget is the exchanged cash (KRW) converted at the plan rate', () => {
-  const p = plan({ rate: 8, cashKrw: 160000, cities: ['tokyo', 'tokyo'], overrides: { shopping: 1 } });
-  const s = L.estimateBudget(p, CITIES).find(r => r.key === 'shopping');
-  assert.equal(s.yen, 20000); assert.equal(s.manual, false);
-  assert.equal(L.estimateBudget(plan({ cities: ['tokyo'] }), CITIES).find(r => r.key === 'shopping').yen, 0);
+test('shopping is a daily estimate again and can be overridden', () => {
+  const p = plan({ cities: ['tokyo', 'tokyo'] });
+  assert.equal(L.estimateBudget(p, CITIES).find(r => r.key === 'shopping').yen, 2 * CITIES.tokyo.daily.shopping);
+  const q = plan({ cities: ['tokyo'], overrides: { shopping: 7000 } });
+  assert.equal(L.estimateBudget(q, CITIES).find(r => r.key === 'shopping').yen, 7000);
+});
+
+test('cash plan: IC card = transport, the rest split by cash ratio (cash rounded up to 1,000 yen)', () => {
+  const rows = [['flight', 50000], ['stay', 30000], ['food', 20000], ['transport', 5000], ['sights', 8000], ['shopping', 12000]].map(([key, yen]) => ({ key, yen }));
+  const c = L.cashPlan(plan({ cashPct: 30 }), rows);
+  assert.deepEqual(c, { local: 45000, ic: 5000, cash: 12000, card: 28000 });
+  const s = L.cashPlan(plan({ cashPct: 100, stayOnSite: true }), rows);
+  assert.equal(s.local, 75000); assert.equal(s.cash, 70000); assert.equal(s.card, 0);
+  assert.equal(plan({}).cashPct, 30);
+  assert.equal(plan({ cashPct: 250 }).cashPct, 100);
 });
