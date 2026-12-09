@@ -213,16 +213,23 @@ function drawPanel() {
     <h3>하루 예상 경비</h3>
     <div class="daily">${cell('숙박 (1박, 2인 1실 기준)', d.hotel / 2)}${cell('식비 (1인)', d.food)}${cell('교통 (1인)', d.transport)}${cell('관광 (1인)', d.sights)}${cell('하루 합계*', per + d.hotel / 2)}</div>
     <p class="note">* 모든 금액은 1인 기준이에요. 숙박은 2인 1실 방값을 나눈 금액이고, 대략적인 추정치예요.</p>
+    <div class="cols3"><section class="col">
     <h3 class="hrow">대표음식 <a class="ext" href="${gmap(c.name + ' 맛집')}" target="_blank" rel="noopener">구글지도에서 맛집 찾기 ↗</a></h3>
     <ul class="list">${c.eats.slice(0, 5).map((e, i) => `<li><div><a class="nm" href="${gmap(e.name + ' ' + e.area + ' ' + c.ja)}" target="_blank" rel="noopener">${esc(e.name)} ↗</a><div class="k">${esc(e.area)} · ${esc(e.kind)}</div></div>
       <span class="p">${won(e.yen)}<small>1인</small></span>
-      <button class="ib" data-act="eat" data-i="${i}" aria-label="${esc(e.name)} 일정에 추가">+</button></li>`).join('')}</ul>
+      <button class="ib" data-act="eat" data-i="${i}" aria-label="${esc(e.name)} 일정에 추가">+</button></li>`).join('')}</ul></section>
+    <section class="col">
     <h3 class="hrow">숙소 <a class="ext" href="${gmap(c.name + ' 호텔')}" target="_blank" rel="noopener">구글지도에서 숙소 찾기 ↗</a></h3>
     <p class="note src2">여기어때 한국인 평점 높은 순 · 평가 500건 이상 · ${window.JTP_HOTELS_AT} 기준</p>
     <ul class="list">${hotelsOf(sel).map((h, i) => `<li><div><a class="nm" href="${esc(h.url)}" target="_blank" rel="noopener">${esc(h.name)} ↗</a><div class="k">${esc(h.area)}</div></div>
       <span class="p"><b class="star">★ ${h.rating.toFixed(1)}</b><small>평가 ${h.reviews.toLocaleString('ko-KR')}건</small></span>
-      <button class="ib" data-act="stay" data-i="${i}" aria-label="${esc(h.name)} 일정에 추가">+</button></li>`).join('')}</ul>
-    <p class="note">+ 를 누르면 이 도시의 첫날 일정에 추가돼요. 숙소 이름을 누르면 여기어때에서 최신 평점·가격을 볼 수 있어요. 음식 금액은 대략적인 추정치예요.</p>`;
+      <button class="ib" data-act="stay" data-i="${i}" aria-label="${esc(h.name)} 일정에 추가">+</button></li>`).join('')}</ul></section>
+    <section class="col">
+    <h3 class="hrow">관광지 <a class="ext" href="${gmap(c.name + ' 관광지')}" target="_blank" rel="noopener">구글지도에서 더 찾기 ↗</a></h3>
+    <ul class="list">${(window.JTP_SIGHTS[sel] || []).map((t, i) => `<li><div><a class="nm" href="${gmap(t.name + ' ' + c.ja)}" target="_blank" rel="noopener">${esc(t.name)} ↗</a><div class="k">${esc(t.area)} · ${esc(t.kind)}</div></div>
+      <span class="p">${t.yen ? won(t.yen) : '<b class="free">무료</b>'}<small>입장료</small></span>
+      <button class="ib" data-act="sight" data-i="${i}" aria-label="${esc(t.name)} 일정에 추가">+</button></li>`).join('')}</ul></section></div>
+    <p class="note">+ 를 누르면 이 도시의 일정에 추가돼요. 이름을 누르면 구글지도(숙소는 여기어때)로 이동해요. 음식 금액과 입장료는 대략적인 금액이라 바뀔 수 있어요.</p>`;
 }
 
 /* ---------- 예산 ---------- */
@@ -439,6 +446,7 @@ $('city-panel').addEventListener('click', e => {
   if (b.dataset.act === 'go-city') { pickCity(b.dataset.city); return; }
   const c = C[sel], i = +b.dataset.i;
   if (b.dataset.act === 'eat') addItemForCity(sel, `${c.eats[i].name} · ${c.eats[i].area}`, c.eats[i].yen);
+  if (b.dataset.act === 'sight') { const t = window.JTP_SIGHTS[sel][i]; addItemForCity(sel, t.name, t.yen); }
   if (b.dataset.act === 'stay') { const h = hotelsOf(sel)[i]; addItemForCity(sel, `체크인 · ${h.name} (${h.area})`, 0); }
 });
 

@@ -229,9 +229,28 @@ li.stop.dragging,.citem.dragging,.srow.dragging{opacity:0;height:0;min-height:0;
 /* 그래프 조각: 지도처럼 스프링으로 튀어나옴 */
 .slice{cursor:pointer;transition:opacity .2s}
 .slice.dim{opacity:.35}
-.slice.pop{animation:dspring .7s linear both}
-@keyframes dspring{0%{transform:none}18%{transform:translate(calc(var(--dx)*14px),calc(var(--dy)*14px)) scale(1.08)}36%{transform:translate(calc(var(--dx)*4px),calc(var(--dy)*4px)) scale(1.01)}52%{transform:translate(calc(var(--dx)*10px),calc(var(--dy)*10px)) scale(1.06)}68%{transform:translate(calc(var(--dx)*6px),calc(var(--dy)*6px)) scale(1.03)}84%{transform:translate(calc(var(--dx)*8px),calc(var(--dy)*8px)) scale(1.05)}100%{transform:translate(calc(var(--dx)*7px),calc(var(--dy)*7px)) scale(1.04);filter:drop-shadow(0 6px 5px rgb(0 0 0/.25))}}
+.slice.pop{animation:dspring .55s ease-out both}
+@keyframes dspring{0%{transform:none}22%{transform:translate(calc(var(--dx)*7px),calc(var(--dy)*7px)) scale(1.04)}45%{transform:translate(calc(var(--dx)*3px),calc(var(--dy)*3px)) scale(1.015)}68%{transform:translate(calc(var(--dx)*5px),calc(var(--dy)*5px)) scale(1.03)}100%{transform:translate(calc(var(--dx)*4px),calc(var(--dy)*4px)) scale(1.025);filter:drop-shadow(0 4px 4px rgb(0 0 0/.2))}}
 .btable tr[data-k] td{transition:background .2s}
 .btable tr.hi td{background:var(--alt);font-weight:800}
 .btable tr.hi .sw{transform:scale(1.35);transition:transform .2s}
 #donut{overflow:visible}
+
+/* 도시 패널: 대표음식 · 숙소 · 관광지 3칸 */
+.cols3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:14px}
+.cols3 .col{background:var(--bg);border:1px solid var(--line);border-radius:calc(14px*var(--rad));padding:12px 14px}
+.cols3 .hrow{margin:0 0 6px;font-size:calc(19px*var(--fz));font-weight:800;flex-wrap:wrap}
+.cols3 .list a.nm{font-size:calc(16px*var(--fz))}
+.cols3 .list .k{font-size:calc(13px*var(--fz))}
+.cols3 .list li:last-child{border-bottom:0}
+.cols3 .src2{margin:0 0 4px}
+.free{font-weight:700}
+@media(max-width:980px){.cols3{grid-template-columns:minmax(0,1fr)}}
+/* ✕ 는 박스 오른쪽 위에 작게 */
+.day .item,.day,.citem{position:relative}
+.day .item{padding-right:22px}
+.day .item .ib.x,.day h3 .ib.x,.citem .ib.x{position:absolute;top:3px;right:3px;width:16px;height:16px;min-width:0;min-height:0;padding:0;border:0;background:none;color:var(--mut);font-size:10px;line-height:16px;border-radius:50%}
+.day h3 .ib.x{top:8px;right:8px;width:20px;height:20px;font-size:12px;line-height:20px}
+.day .item .ib.x:hover,.day h3 .ib.x:hover,.citem .ib.x:hover{background:var(--alt);color:var(--ink)}
+.citem{padding-right:22px}
+.day h3{padding-right:24px}
