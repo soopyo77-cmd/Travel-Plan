@@ -321,3 +321,5 @@ input[type=number]{-moz-appearance:textfield;appearance:textfield}
 .dcar{font-size:10px;color:var(--mut)}
 .dcsel{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px;border:0}
 .day h3 .dpick{margin-right:0}
+/* 모바일: 지도 확대 버튼 작게 */
+@media(max-width:600px){.zctl{top:6px;right:6px;gap:4px}.zb{min-width:30px;height:30px;padding:0 7px;font-size:16px;border-radius:calc(8px*var(--rad));box-shadow:0 1px 4px rgb(0 0 0/.12)}.zb.sm{font-size:11px}.zl{font-size:10px;padding:1px 6px}}
