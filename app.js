@@ -71,8 +71,9 @@ function buildMap() {
     return `<g class="pref${city ? ' has' : ''}" data-pref="${p.iso}" tabindex="0" role="button" aria-label="${esc(p.ko)}${city ? ' · ' + C[city].name : ''}"><path d="${p.d}"/></g>`;
   }).join('');
   const plabels = PREFS.map(p => {
-    const city = cityOfPref(p.iso), name = M.shortName(p.ko);
-    const sub = city && C[city].name !== name ? `<tspan class="pcity" x="${p.lx}" dy="1.15em">${C[city].name}</tspan>` : '';
+    // 도시 정보가 있는 현은 도시 이름만 (예: 효고 → 고베). 두 줄로 겹쳐 보이지 않게
+    const city = cityOfPref(p.iso), name = city ? C[city].name : M.shortName(p.ko);
+    const sub = '';
     return `<text class="plab${city ? ' has' : ''}" data-pref="${p.iso}" data-r="${p.lr}" data-n="${name.length}" data-two="${sub ? 1 : 0}" x="${p.lx}" y="${p.ly}" text-anchor="middle" dominant-baseline="central">${esc(name)}${sub}</text>`;
   }).join('');
   const majors = Object.keys(C).map(id => {
@@ -105,7 +106,8 @@ function setVB(next) {
 /* 지역명 배치: 지역 안에 들어가면 가운데, 안 들어가면 가까운 바다에 두고 선으로 연결 (경계선과 겹치지 않게) */
 const RING_IDX = M.ringIndex([...PREFS.map(p => ({ iso: p.iso, rings: M.parsePath(p.d) })),
   { iso: '_inset', rings: [[[70, 40], [280, 40], [280, 230], [70, 230]]] }]);
-let labelKey = '', poppedPref = null;
+let labelKey = '', glideUntil = 0;
+const isSelOf = t => t.dataset.pref === selPref;
 function layoutLabels(u, z) {
   const zoomed = z >= 1.6;
   const ts = [...svg.querySelectorAll(zoomed ? '.plab' : '.mlab')];
@@ -114,30 +116,26 @@ function layoutLabels(u, z) {
   labelKey = key;
   const items = ts.map(t => {
     const pref = PREFS_BY[t.dataset.pref], sub = t.querySelector('tspan');
-    const isSel = t.dataset.pref === selPref;
-    const fpx = (zoomed ? (t.classList.contains('has') ? 13 : 12) : 14) + (isSel ? 2 : 0); // 선택한 지역은 조금 크게
+    const fpx = zoomed ? (t.classList.contains('has') ? 13 : 12) : 14; // 선택해도 크기·자리는 그대로 (강조는 색·테두리로)
     const n = +t.dataset.n || t.textContent.length, sn = sub ? sub.textContent.length * 0.85 : 0;
-    const padX = isSel ? 3 : 0, padY = isSel ? 2 : 0; // 선택 지역은 굵은 글씨 테두리 자리까지
+    const padX = 2, padY = 1; // 굵은 글씨 테두리 자리
     const w = (Math.max(n, sn) * fpx * 1.02 + padX * 2) * u, h = (fpx * 1.2 + (sub ? fpx * 0.85 * 1.15 : 0) + padY * 2) * u;
-    const pri = (t.dataset.pref === selPref ? 0 : t.classList.contains('has') || t.classList.contains('on') ? 1 : 2);
+    const pri = t.classList.contains('has') || t.classList.contains('on') ? 1 : 2; // 선택 여부로 순서를 바꾸지 않아야 이름들이 튀지 않음
     return { t, sub, fpx, id: t.dataset.city || t.dataset.pref, iso: pref.iso, ax: pref.lx, ay: pref.ly, r: pref.lr, w, h, pri };
   }).sort((a, b) => a.pri - b.pri || b.r - a.r);
+  svg.classList.toggle('glide', performance.now() < glideUntil); // 확대·이동 때는 바로, 선택 때만 미끄러지게
   const res = M.placeLabels(RING_IDX, items, { step: 10 * u, pad: 2.5 * u, bounds: M.BASE, rings: 14 });
   let leads = '';
-  const isNew = selPref !== poppedPref; if (isNew) poppedPref = selPref;
   items.forEach((it, k) => {
     const p = res[k], t = it.t;
     t.setAttribute('font-size', (it.fpx * u).toFixed(2));
-    t.setAttribute('stroke-width', ((it.t.dataset.pref === selPref ? 4.5 : 2.6) * u).toFixed(2));
-    t.setAttribute('x', p.cx.toFixed(2));
-    t.setAttribute('y', (it.sub ? p.cy - it.h / 2 + it.fpx * 0.6 * u : p.cy).toFixed(2));
-    if (it.sub) { it.sub.setAttribute('x', p.cx.toFixed(2)); it.sub.setAttribute('font-size', (it.fpx * 0.85 * u).toFixed(2)); }
-    t.removeAttribute('transform');
+    t.style.strokeWidth = ((isSelOf(t) ? 4.5 : 2.6) * u).toFixed(2) + 'px'; // CSS로 넣어야 부드럽게 바뀜
+    // 자리는 CSS transform으로: 지역을 고를 때 이름들이 새 자리로 부드럽게 미끄러짐
+    t.setAttribute('x', 0);
+    t.setAttribute('y', (it.sub ? -it.h / 2 + it.fpx * 0.6 * u : 0).toFixed(2));
+    if (it.sub) { it.sub.setAttribute('x', 0); it.sub.setAttribute('font-size', (it.fpx * 0.85 * u).toFixed(2)); }
+    t.style.transform = `translate(${p.cx.toFixed(2)}px,${p.cy.toFixed(2)}px)`;
     t.classList.toggle('outside', p.out);
-    if (t.dataset.pref === selPref) {
-      // 선택한 지역명: 굵은 글씨 테두리 + 처음 고를 때 부드럽게 떠오르는 효과
-      if (isNew) { t.classList.remove('pop'); void t.getBoundingClientRect(); t.classList.add('pop'); }
-    } else t.classList.remove('pop');
     if (p.out) {
       // 상자 가장자리에서 지역 중심까지 선
       const ex = Math.max(p.cx - it.w / 2, Math.min(it.ax, p.cx + it.w / 2)), ey = Math.max(p.cy - it.h / 2, Math.min(it.ay, p.cy + it.h / 2));
@@ -356,11 +354,13 @@ function addItemForCity(city, title, yen) {
 /* 지도에서 도시를 고르면 선택한 Day의 도시도 바뀜 */
 function pickCity(id) {
   if (!C[id]) return;
+  glideUntil = performance.now() + 700;
   sel = id; selPref = C[id].pref;
   if (plan.cities[activeDay] !== id) { const p = clone(); p.cities[activeDay] = id; commit(p); toast(`Day ${activeDay + 1} 도시를 ${C[id].name}(으)로 바꿨어요`); }
   drawMap(true); drawPanel();
 }
 function pickPref(iso) {
+  glideUntil = performance.now() + 700;
   const city = cityOfPref(iso);
   if (city) { pickCity(city); return; }
   selPref = iso; drawMap(true); drawPanel();
