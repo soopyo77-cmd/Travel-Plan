@@ -287,7 +287,6 @@ body{word-break:keep-all;overflow-wrap:anywhere;line-break:strict}
 .cp-sum .mny b{font-size:calc(22px*var(--fz))}
 .cp-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .cp-box{display:flex;flex-direction:column;gap:3px;border:1px solid var(--line);border-radius:calc(12px*var(--rad));padding:10px 12px;background:var(--card)}
-.cp-box.cash{border-color:var(--ink);border-width:2px}
 .cp-t{font-weight:800;font-size:calc(14px*var(--fz))}.cp-s{font-size:calc(12px*var(--fz));color:var(--mut)}
 .cp-box .mny b{font-size:calc(18px*var(--fz))}
 .cp-ctrl{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;margin:14px 0 4px;font-size:calc(14px*var(--fz))}
