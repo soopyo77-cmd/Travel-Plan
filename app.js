@@ -347,11 +347,30 @@ function drawDays() {
     let rows = slot('', '미정');
     for (let h = lo; h <= hi; h++) rows += slot(h, hh(h));
     const on = di === activeDay;
-    return `<div class="day${on ? ' active' : ''}" data-day="${di}"><h3><button class="dpick" data-pick="${di}" aria-pressed="${on}" title="누르고 지도에서 도시를 고르면 이 날의 도시가 바뀌어요">Day ${di + 1} <span class="dcity">${city}</span></button><small>${spend ? krw(spend) : ''}</small>${plan.days.length > 1 ? `<button class="ib x" data-rmday="${di}" aria-label="Day ${di + 1} 삭제">✕</button>` : ''}</h3>
+    const opts = `<option value=""${plan.cities[di] ? '' : ' selected'}>도시 미정</option>` + Object.entries(C).map(([id, c]) => `<option value="${id}"${plan.cities[di] === id ? ' selected' : ''}>${c.name}</option>`).join('');
+    return `<div class="day${on ? ' active' : ''}" data-day="${di}"><h3><button class="dpick" data-pick="${di}" aria-pressed="${on}" title="누르고 지도에서 도시를 고르면 이 날의 도시가 바뀌어요">Day ${di + 1}</button><label class="dcwrap"><span class="dcity">${city}</span><span class="dcar" aria-hidden="true">▾</span><select class="dcsel" data-cityday="${di}" aria-label="Day ${di + 1} 도시 바꾸기">${opts}</select></label><small>${spend ? krw(spend) : ''}</small>${plan.days.length > 1 ? `<button class="ib x" data-rmday="${di}" aria-label="Day ${di + 1} 삭제">✕</button>` : ''}</h3>
     <div class="tl">${rows}</div>
     <form class="addrow" data-add="${di}"><input placeholder="일정 추가 (예: 13:00 라멘 1200엔)" maxlength="120" aria-label="Day ${di + 1} 일정 추가"><button class="btn">추가</button></form></div>`;
   }).join('') + `<button class="btn adday" id="add-day">+ Day 추가</button>`;
+  drawTabs();
 }
+/* 지도 위 Day 탭: 고르고 바로 지도에서 도시 선택 */
+function drawTabs() {
+  const box = $('day-tabs');
+  box.innerHTML = plan.days.map((_, di) => {
+    const on = di === activeDay, c = plan.cities[di];
+    return `<button class="dtab${on ? ' on' : ''}" role="tab" aria-selected="${on}" data-tab="${di}"><b>Day ${di + 1}</b><span>${c ? C[c].name : '미정'}</span></button>`;
+  }).join('') + `<button class="dtab add" data-tab-add aria-label="Day 추가">+</button>`;
+  const a = box.querySelector('.dtab.on');
+  if (a) { const l = a.offsetLeft - box.offsetLeft, r = l + a.offsetWidth; if (l < box.scrollLeft || r > box.scrollLeft + box.clientWidth) box.scrollLeft = l - 12; }
+}
+function selectDay(di, quiet) {
+  activeDay = di; const c = plan.cities[di];
+  if (c) { sel = c; selPref = C[c].pref; glideUntil = performance.now() + 700; }
+  drawMap(true); drawPanel(); drawDays();
+  if (!quiet) toast(`Day ${di + 1} 선택 · 지도에서 도시를 누르세요`);
+}
+function addDay() { const p = clone(); p.days.push([]); p.cities.push(p.cities[p.cities.length - 1] || null); activeDay = p.days.length - 1; commit(p); toast(`Day ${activeDay + 1}을 추가했어요. 지도에서 도시를 골라 주세요`); }
 
 /* ---------- 준비물 ---------- */
 function drawCheck() {
@@ -539,16 +558,24 @@ $('btable').addEventListener('change', e => {
 });
 
 const days = $('days');
+$('day-tabs').addEventListener('click', e => {
+  if (e.target.closest('[data-tab-add]')) { addDay(); return; }
+  const t = e.target.closest('[data-tab]'); if (t) selectDay(+t.dataset.tab);
+});
+/* 일정표에서 도시 이름을 눌러 바로 바꾸기 */
+days.addEventListener('change', e => {
+  const s = e.target.closest('[data-cityday]'); if (!s) return;
+  const di = +s.dataset.cityday, id = s.value || null;
+  activeDay = di; if (id) { sel = id; selPref = C[id].pref; glideUntil = performance.now() + 700; }
+  const p = clone(); p.cities[di] = id; commit(p);
+  drawMap(true); drawPanel();
+  toast(id ? `Day ${di + 1} 도시를 ${C[id].name}(으)로 바꿨어요` : `Day ${di + 1} 도시를 비웠어요`);
+});
 const at = el => { const li = el.closest('.item'); return li ? [+li.dataset.d, +li.dataset.i] : null; };
 days.addEventListener('click', async e => {
   const pick = e.target.closest('[data-pick]');
-  if (pick) { // 이 Day를 선택 → 지도에서 고르는 도시가 이 날로 들어감
-    activeDay = +pick.dataset.pick; const c = plan.cities[activeDay];
-    if (c) { sel = c; selPref = C[c].pref; }
-    drawMap(true); drawPanel(); drawDays();
-    toast(`이제 지도에서 고른 도시가 Day ${activeDay + 1}에 들어가요`); return;
-  }
-  if (e.target.id === 'add-day') { const p = clone(); p.days.push([]); p.cities.push(p.cities[p.cities.length - 1] || null); activeDay = p.days.length - 1; commit(p); toast(`Day ${activeDay + 1}을 추가했어요. 지도에서 도시를 골라 주세요`); return; }
+  if (pick) { selectDay(+pick.dataset.pick); return; } // 이 Day를 선택 → 지도에서 고르는 도시가 이 날로 들어감
+  if (e.target.id === 'add-day') { addDay(); return; }
   const rmd = e.target.closest('[data-rmday]');
   if (rmd) {
     const di = +rmd.dataset.rmday;
