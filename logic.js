@@ -23,7 +23,8 @@
     const p = defaultPlan();
     p.people = Math.max(1, Math.min(30, Math.round(num(r.people, 2)) || 1));
     p.rate = num(r.rate, RATE) > 0 ? num(r.rate, RATE) : RATE;
-    if (p.rate === 9.4) p.rate = RATE; // 예전 기본값(940원)을 그대로 쓰던 계획은 새 기준 환율로
+    if (p.rate === 9.4) p.rate = RATE;
+    p.rateManual = !!r.rateManual; // 직접 고친 환율이면 실시간 환율로 덮어쓰지 않음 // 예전 기본값(940원)을 그대로 쓰던 계획은 새 기준 환율로
     p.flightKrw = Math.max(0, num(r.flightKrw));
     const known = cities || (root.JTP_CITIES || null);
     const ok = c => typeof c === 'string' && (!known || !!known[c]);

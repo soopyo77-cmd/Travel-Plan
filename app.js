@@ -332,7 +332,7 @@ function drawCheck() {
 }
 
 function render() {
-  $('f-rate').value = +(plan.rate * 100).toFixed(1); $('rate-at').textContent = Math.abs(plan.rate - L.RATE) < 1e-9 ? `${L.RATE_AT} 기준` : `기준 ${(L.RATE * 100).toFixed(1)}원`; $('f-flight').value = plan.flightKrw || '';
+  $('f-rate').value = +(plan.rate * 100).toFixed(1); rateLabel(); $('f-flight').value = plan.flightKrw || '';
   $('sum-line').textContent = isSample ? '예시 계획(오사카·교토 4박 5일)이 열려 있어요. 지도에서 도시를 고르면 선택한 Day의 도시가 바뀌어요. 또는 "새 계획으로 시작"을 눌러 바꿔 보세요.' : '일정표에서 Day를 고르고 지도에서 도시를 누르면, 그 날의 도시와 예산이 자동으로 바뀌어요.';
   drawMap(); drawPanel(); drawBudget(); drawDays(); drawCheck();
 }
@@ -451,7 +451,31 @@ $('city-panel').addEventListener('click', e => {
 });
 
 $('settings').addEventListener('submit', e => e.preventDefault());
-$('rate-at').addEventListener('click', () => { const p = clone(); p.rate = L.RATE; commit(p); setTimeout(() => convert('krw')); toast(`기준 환율 100엔 = ${(L.RATE * 100).toFixed(1)}원으로 맞췄어요`); });
+/* 환율: 인터넷에서 오늘 환율을 받아오고(Vercel 등 일반 웹사이트에서), 못 받으면 기준 환율 */
+let LIVE = null;
+const baseRate = () => (LIVE ? LIVE.rate : L.RATE);
+function rateLabel() {
+  const b = $('rate-at'), md = d => `${d.getMonth() + 1}/${d.getDate()}`;
+  if (plan.rateManual) { b.textContent = `${LIVE ? '오늘' : '기준'} ${(baseRate() * 100).toFixed(1)}원으로`; b.disabled = false; }
+  else { b.textContent = LIVE ? `오늘 환율 · ${md(LIVE.at)} 업데이트` : `${L.RATE_AT} 기준`; b.disabled = true; }
+}
+async function getJSON(url) {
+  const ac = new AbortController(), t = setTimeout(() => ac.abort(), 6000);
+  try { const r = await fetch(url, { signal: ac.signal, cache: 'no-store' }); return r.ok ? await r.json() : null; } finally { clearTimeout(t); }
+}
+async function loadLiveRate() {
+  const sources = [
+    async () => { const j = await getJSON('https://open.er-api.com/v6/latest/JPY'); return j && j.rates && { rate: j.rates.KRW, at: new Date(j.time_last_update_unix * 1000) }; },
+    async () => { const j = await getJSON('https://api.frankfurter.app/latest?from=JPY&to=KRW'); return j && j.rates && { rate: j.rates.KRW, at: new Date(j.date) }; },
+  ];
+  for (const src of sources) {
+    try { const r = await src(); if (r && r.rate > 3 && r.rate < 30) { LIVE = r; break; } } catch (e) { /* 막혔거나 오프라인: 다음 곳 */ }
+  }
+  if (!LIVE) return; // 아티팩트처럼 외부 접속이 막힌 곳에서는 기준 환율 그대로
+  if (!plan.rateManual && Math.abs(plan.rate - LIVE.rate) > 1e-6) { plan = L.normalizePlan({ ...plan, rate: LIVE.rate }, C); if (!isSample) save(); render(); convert('krw'); }
+  else rateLabel();
+}
+$('rate-at').addEventListener('click', () => { const p = clone(); p.rate = baseRate(); p.rateManual = false; commit(p); setTimeout(() => convert('krw')); toast(`${LIVE ? '오늘' : '기준'} 환율 100엔 = ${(p.rate * 100).toFixed(1)}원으로 맞췄어요`); });
 /* 환전 계산: 한쪽을 넣으면 다른 쪽이 자동으로 */
 function convert(from) {
   const k = $('cv-krw'), y = $('cv-yen');
@@ -463,7 +487,7 @@ $('cv-yen').addEventListener('input', () => convert('yen'));
 $('settings').addEventListener('change', e => {
   if (e.target.id && e.target.id.startsWith('cv-')) return;
   const p = clone(), v = e.target.value;
-  if (e.target.id === 'f-rate') { if (+v > 0) { p.rate = +v / 100; setTimeout(() => convert('krw')); } else toast('환율은 0보다 커야 해요'); }
+  if (e.target.id === 'f-rate') { if (+v > 0) { p.rate = +v / 100; p.rateManual = true; setTimeout(() => convert('krw')); } else toast('환율은 0보다 커야 해요'); }
   if (e.target.id === 'f-flight') p.flightKrw = +v || 0;
   commit(p);
 });
@@ -617,4 +641,5 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('dialog
 plan = load();
 if (plan.cities[0]) { sel = plan.cities[0]; selPref = C[sel].pref; }
 render();
+loadLiveRate();
 }

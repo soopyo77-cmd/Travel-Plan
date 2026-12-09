@@ -261,3 +261,4 @@ body{word-break:keep-all;overflow-wrap:anywhere;line-break:strict}
 .day .item .meta{padding-top:1px}
 #rate-at{font-size:12px;color:var(--mut);margin-left:6px;padding:2px 4px;white-space:nowrap}
 #rate-at{font-family:inherit;background:none;border:0;cursor:pointer;text-decoration:underline;text-underline-offset:2px;min-height:0}
+#rate-at:disabled{cursor:default;text-decoration:none}
