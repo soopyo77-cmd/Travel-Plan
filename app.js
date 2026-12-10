@@ -280,16 +280,19 @@ function priceRow(h, i, sd) {
 const md = ymd => { const [, m, dd] = ymd.split('-'); const w = '일월화수목금토'[new Date(ymd + 'T00:00:00Z').getUTCDay()]; return `${+m}/${+dd}(${w})`; };
 function stayBox(id) {
   const sd = L.stayDates(plan, id);
-  const msg = !sd ? '체크인 날짜를 넣으면 호텔마다 그 날짜의 실제 요금이 나와요. 다른 도시 날짜는 일정에 맞춰 자동으로 정해져요.'
-    : `${md(sd.checkIn)} ~ ${md(sd.checkOut)} · ${sd.nights}박 · 2인 1실 기준${sd.custom ? ' · 직접 정한 날짜 <button type="button" class="lnk" data-act="stay-auto">일정에 맞추기</button>' : sd.inPlan ? '' : ' (일정에 이 도시 숙박이 없어 Day 1 하루로 찾아요)'}`;
+  const msg = !sd ? '날짜를 넣으면 실제 요금이 나오고 일정표에도 들어가요.'
+    : `${sd.nights}박 · 2인 1실 · 일정표에 자동 반영${sd.custom ? ' · 직접 정한 날짜 <button type="button" class="lnk" data-act="stay-auto">일정에 맞추기</button>' : sd.inPlan ? '' : ' (일정에 이 도시 숙박이 없어 Day 1 하루로 찾아요)'}`;
   const pk = plan.stayPick[id];
   const pmsg = pk ? `<p class="note pk">예산 반영 중: <b>${esc(pk.name)}</b> 1박 ${krw(pk.yen)} (1인 ${krw(pk.yen / 2)}) <button type="button" class="lnk" data-act="unpick">해제</button></p>` : '';
   // 날짜 칸 바로 옆에 시간 칸 (호텔을 골랐을 때만): [체크인 날짜][체크인 시간] / [체크아웃 날짜][체크아웃 시간]
-  const dIn = `<label>체크인 날짜<input type="date" data-sdt="in" value="${sd ? sd.checkIn : ''}"></label>`, dOut = `<label>체크아웃 날짜<input type="date" data-sdt="out" value="${sd ? sd.checkOut : ''}"></label>`;
+  const dIn = `<label>체크인 날짜<span class="dwrap"><input type="date" data-sdt="in" value="${sd ? sd.checkIn : ''}" required aria-label="체크인 날짜"><span class="dph" aria-hidden="true">${sd ? md(sd.checkIn) : '날짜 선택'}</span></span></label>`, dOut = `<label>체크아웃 날짜<span class="dwrap"><input type="date" data-sdt="out" value="${sd ? sd.checkOut : ''}" required aria-label="체크아웃 날짜"><span class="dph" aria-hidden="true">${sd ? md(sd.checkOut) : '날짜 선택'}</span></span></label>`;
   const tm = L.stayTimes(plan, id);
-  const tIn = `<label>체크인 시간<input type="time" data-stt="ci" value="${esc(tm.ci)}"></label>`, tOut = `<label>체크아웃 시간<input type="time" data-stt="co" value="${esc(tm.co)}"></label>`;
+  // 시간은 고르기 칸(30분 단위, 24시간 표기)으로: 휴대폰 시계 칸은 기기에 따라 영어(AM/PM)로 나와서
+  const tSel = (k, v) => { const opts = [...Array(48)].map((_, i) => `${String(i >> 1).padStart(2, '0')}:${i % 2 ? '30' : '00'}`); if (v && !opts.includes(v)) opts.push(v), opts.sort();
+    return `<select data-stt="${k}">${opts.map(o => `<option${o === v ? ' selected' : ''}>${o}</option>`).join('')}</select>`; };
+  const tIn = `<label>체크인 시간${tSel('ci', tm.ci)}</label>`, tOut = `<label>체크아웃 시간${tSel('co', tm.co)}</label>`;
   const rows = `<div class="srow">${dIn}${tIn}</div><div class="srow">${dOut}${tOut}</div>`; // 호텔을 안 골라도 늘 보임
-  const tnote = '<p class="note">체크인·체크아웃이 일정표에 자동으로 들어가요. 시간은 일본 호텔의 보통 시간이라 예약 확인서와 다르면 고쳐 주세요.</p>';
+  const tnote = '';
   return `<div class="stayd">${pmsg}
     ${rows}
     <p class="note">${msg}</p>${tnote}</div>`;
@@ -301,9 +304,9 @@ function drawPanel() {
   if (!cityOfPref(selPref)) {
     const p = PREFS.find(x => x.iso === selPref), near = nearestCity(selPref);
     $('city-panel').innerHTML = `<h2>${esc(p.ko)}</h2>
-      <p class="note tip">이 지역은 아직 대표음식·숙소·경비 정보가 없어요. 가까운 도시를 기준으로 계획해 보세요.</p>
+      <p class="note tip">아직 정보가 없는 지역이에요. 가까운 도시를 골라 보세요.</p>
       <div class="btns">${near.map(id => `<button class="btn" data-act="go-city" data-city="${id}">${C[id].name} 보기</button>`).join('')}</div>
-      <p class="note">지도에서 진하게 칠해진 현이 정보가 있는 도시예요.</p>`;
+      <p class="note">진하게 칠한 곳에 정보가 있어요.</p>`;
     return;
   }
   const c = C[sel], sd = L.stayDates(plan, sel);
@@ -319,7 +322,7 @@ function drawPanel() {
       <button class="ib" data-act="eat" data-i="${i}" aria-label="${esc(e.name)} 일정에 추가">+</button></li>`).join('')}</ul></section>
     <section class="col" data-col="stay">
     <h3 class="hrow">숙소 <select class="sortb" id="stay-sort" aria-label="숙소 정렬">${Object.entries(SORTS).map(([k, t]) => `<option value="${k}"${k === staySort ? ' selected' : ''}>${t}</option>`).join('')}</select></h3>
-    <p class="note src2">여기어때 한국인 평점 · 평가 500건 이상 · ${window.JTP_HOTELS_AT} 기준 · <a href="${gmap(c.name + ' 호텔')}" target="_blank" rel="noopener">구글지도에서 숙소 찾기 ↗</a></p>
+    <p class="note src2">여기어때 평점 · ${window.JTP_HOTELS_AT} 기준 · <a href="${gmap(c.name + ' 호텔')}" target="_blank" rel="noopener">구글지도 ↗</a></p>
     ${stayBox(sel)}
     <ul class="list">${sortedStay(sd).map(({ h, i }) => `<li><div><a class="nm" href="${esc(hotelLink(h, sd))}" target="_blank" rel="noopener">${esc(h.name)} ↗</a><div class="k">${esc(h.area)}</div></div>
       <span class="p"><b class="star">★ ${h.rating.toFixed(1)}</b><small>평가 ${h.reviews.toLocaleString('ko-KR')}건</small></span>
@@ -330,7 +333,7 @@ function drawPanel() {
     <ul class="list">${(window.JTP_SIGHTS[sel] || []).map((t, i) => `<li><div><a class="nm" href="${gmap(t.name + ' ' + c.ja)}" target="_blank" rel="noopener">${esc(t.name)} ↗</a><div class="k">${esc(t.area)} · ${esc(t.kind)}</div></div>
       <span class="p">${t.yen ? won(t.yen) : '<b class="free">무료</b>'}<small>입장료</small></span>
       <button class="ib" data-act="sight" data-i="${i}" aria-label="${esc(t.name)} 일정에 추가">+</button></li>`).join('')}</ul></section></div>
-    <p class="note">+ 를 누르면 이 도시의 일정에 추가돼요. 이름을 누르면 구글지도(숙소는 요금이 나온 아고다·부킹닷컴, 없으면 여기어때)로 이동해요. 음식 금액과 입장료는 대략적인 금액이라 바뀔 수 있어요.</p>`;
+    <p class="note">+ 는 일정에 추가, 이름은 지도·예약 링크예요. 금액은 대략이에요.</p>`;
 }
 
 /* ---------- 예산 ---------- */
@@ -564,7 +567,7 @@ function drawCheck() {
 function render() {
   $('f-rate').value = +(plan.rate * 100).toFixed(1); rateLabel();
 $('f-flight').value = plan.flightKrw ? comma(plan.flightKrw) : '';
-  $('sum-line').textContent = isSample ? '예시 계획(오사카·교토 4박 5일)이 열려 있어요. 지도에서 도시를 고르면 선택한 Day의 도시가 바뀌어요. 또는 "새 계획으로 시작"을 눌러 바꿔 보세요.' : '일정표에서 Day를 고르고 지도에서 도시를 누르면, 그 날의 도시와 예산이 자동으로 바뀌어요.';
+  $('sum-line').textContent = isSample ? '예시 계획(오사카·교토 4박 5일)이에요. 도시를 골라 바꿔 보세요.' : 'Day를 고르고 도시를 누르면 그날 도시가 바뀌어요.';
   drawMap(); drawPanel(); drawBudget(); drawDays(); drawCheck();
 }
 

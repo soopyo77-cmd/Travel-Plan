@@ -14,7 +14,7 @@
   <div class="wrap head">
     <div>
       <h1>일본 여행 플래너</h1>
-      <p class="sub" id="sum-line">지도에서 도시를 고르고, 박수를 정하면 예산과 일정이 자동으로 채워져요.</p>
+      <p class="sub" id="sum-line">도시를 고르면 일정과 예산이 채워져요.</p>
     </div>
     <div class="kpis" id="kpis"></div>
   </div>
@@ -54,12 +54,12 @@
   <section class="band alt" id="schedule">
     <div class="wrap">
       <h2>일정표</h2>
-      <p class="note">Day를 누르고 지도에서 도시를 고르면 그 날의 도시가 바뀌어요. 일정표는 옆으로 밀거나 ‹ › 버튼으로 하루씩 넘겨 봐요. 항목은 꾹 눌러 원하는 시간대로 끌어 놓으세요. 빈 시간대를 누르면 그 시간으로 일정을 추가할 수 있어요. 금액은 모두 1인 기준이에요. (키보드: 항목 선택 후 Alt + ↑↓ 한 시간, ←→ 다른 날)</p>
+      <p class="note">옆으로 밀어 하루씩 보고, 항목은 꾹 눌러 옮겨요. 금액은 1인 기준.</p>
       <form class="aiplan" id="aiplan">
         <input id="ai-wish" maxlength="200" placeholder="자유롭게 일정 채우기" aria-label="AI에게 바라는 일정 스타일">
         <button class="btn primary" id="ai-go">✨ AI로 채우기</button>
       </form>
-      <p class="note" id="ai-note">Day별 도시에 맞춰 관광·점심·저녁을 한 번에 채워요. 지금 있는 일정은 지워지고 새로 채워져요.</p>
+      <p class="note" id="ai-note">관광·식사를 한 번에 채워요. 지금 일정은 지워져요.</p>
       <div class="dnav" id="dnav" aria-label="Day 넘기기"></div>
       <div class="days" id="days"></div>
       <button class="nextbtn" data-go="budget">예산 확인하기 →</button>
@@ -73,16 +73,16 @@
         <label>100엔 =<span class="unit"><input type="text" id="f-rate" inputmode="decimal" autocomplete="off">원<span class="rdate" id="rate-date"></span><button type="button" class="lnk" id="rate-at" title="환율 되돌리기" hidden></button></span></label>
         <label>항공권 (1인 왕복)<span class="unit"><input type="text" id="f-flight" class="money" inputmode="numeric" autocomplete="off">원</span></label>
         <label>환전 계산<span class="unit cv"><input type="text" id="cv-krw" class="money" inputmode="numeric" autocomplete="off" placeholder="원" aria-label="원화 금액">원 =<input type="text" id="cv-yen" class="money" inputmode="numeric" autocomplete="off" placeholder="엔" aria-label="엔화 금액">엔</span></label>
-        <p class="hint">엔화 금액은 이 환율로 모두 원화로 자동 계산돼요. 환율은 인터넷에서 오늘 값을 자동으로 불러오고, 못 불러오면 기준 환율(한국무역협회 고시값)을 써요. 직접 고치면 그 값을 계속 써요. <a href="https://search.naver.com/search.naver?query=%EC%97%94%ED%99%94+%ED%99%98%EC%9C%A8" target="_blank" rel="noopener">오늘 엔화 환율 확인 ↗</a></p>
+        <p class="hint">오늘 환율을 자동으로 불러와요. <a href="https://search.naver.com/search.naver?query=%EC%97%94%ED%99%94+%ED%99%98%EC%9C%A8" target="_blank" rel="noopener">오늘 엔화 환율 확인 ↗</a></p>
       </form>
       <div class="grid2 bud">
-        <div><div class="fig donut"><svg id="donut" aria-label="항목별 여행 경비 비율 (항공권 제외)"></svg></div><p class="note dcap">그래프는 항공권을 뺀 여행 경비예요. 항공권은 표의 합계에만 들어가요.</p></div>
+        <div><div class="fig donut"><svg id="donut" aria-label="항목별 여행 경비 비율 (항공권 제외)"></svg></div><p class="note dcap">항공권 제외</p></div>
         <div>
           <table class="btable">
             <thead><tr><th>항목</th><th class="r">금액</th><th class="r">직접 입력(원)</th></tr></thead>
             <tbody id="btable"></tbody>
           </table>
-          <p class="note">1인 기준 자동 계산: 숙박 = 날짜별 도시의 1박 요금 ÷ 2 (2인 1실, 마지막 날 제외) · 식비·교통·관광 = 일정표에 적은 금액의 합계(빈 날은 0원) · 쇼핑 = 날짜별 도시의 1일 추정치. 칸을 비우면 자동값으로 돌아가요.</p>
+          <p class="note">1인 기준 자동 계산. 칸을 비우면 자동값으로 돌아가요.</p>
         </div>
       </div>
       <button class="nextbtn" data-go="prep">준비물 체크 →</button>
@@ -105,7 +105,7 @@
       </div>
       <div id="share">
         <h2>친구와 공유</h2>
-        <p class="note">공유 코드에 경로, 예산, 일정, 준비물이 모두 담겨요. 친구가 이 페이지에서 코드를 붙여 넣으면 같은 계획이 열립니다.</p>
+        <p class="note">코드를 붙여 넣으면 같은 계획이 열려요.</p>
         <div class="btns">
           <button class="btn primary" id="sh-make">공유 코드 만들기</button>
           <button class="btn" id="sh-summary">카톡용 일정 요약 복사</button>

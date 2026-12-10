@@ -555,3 +555,26 @@ input[type=range]{box-shadow:none;background:none}
   .stayd .srow:first-of-type{margin-top:10px}
 }
 @media(max-width:380px){.stayd .srow input{padding:0 9px}.stayd .srow{gap:8px}}
+/* 비어 있는 날짜 칸: 영어 mm/dd/yyyy 대신 "날짜 선택" */
+.stayd .dwrap{position:relative;display:block;min-width:0;width:100%;max-width:100%;overflow:hidden;border-radius:10px}
+.stayd .dwrap .dph{display:none;position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--mut);font-size:15px;pointer-events:none;white-space:nowrap}
+.stayd .dwrap:has(input:invalid) .dph{display:block}
+.stayd input[type=date]:invalid{color:transparent}
+.stayd input[type=date]:invalid::-webkit-datetime-edit{color:transparent}
+.stayd input[type=date]:invalid:focus{color:var(--ink)}
+.stayd input[type=date]:invalid:focus::-webkit-datetime-edit{color:var(--ink)}
+.stayd .dwrap:has(input:invalid:focus) .dph{display:none}
+@media(max-width:1023px){.stayd .dwrap .dph{font-size:16px}}
+.stayd .srow select{-webkit-appearance:none;appearance:none;display:block;box-sizing:border-box;width:100%;min-width:0;height:46px;margin:0;padding:0 34px 0 12px;font:inherit;font-size:15px;color:var(--ink);border:1.5px solid transparent;border-radius:10px;background:var(--alt) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%238b95a1' stroke-width='1.8'/%3E%3C/svg%3E") no-repeat right 12px center;font-variant-numeric:tabular-nums;cursor:pointer}
+.stayd .srow select:focus{background-color:var(--bg)}
+@media(max-width:1023px){.stayd .srow select{font-size:16px}}
+/* 페이지 밀기 효과 중 main이 화면 밖으로 나가면 휴대폰이 화면을 넓게(축소) 잡아 버리는 문제 막기 */
+@media(max-width:1023px){html,body{overflow-x:clip}}
+/* 휴대폰: 날짜는 기기 표기(영어 mm/dd/yyyy 등) 대신 늘 "2/10(수)" 또는 "날짜 선택"으로 보여 줌 */
+@media(max-width:1023px){
+  .stayd .dwrap .dph{display:block;color:var(--ink)}
+  .stayd .dwrap:has(input:invalid) .dph{color:var(--mut)}
+  .stayd .dwrap:has(input:invalid:focus) .dph{display:block}
+  .stayd .srow input[type=date],.stayd .srow input[type=date]:focus,.stayd .srow input[type=date]:invalid:focus{color:transparent}
+  .stayd .srow input[type=date]::-webkit-datetime-edit,.stayd .srow input[type=date]:focus::-webkit-datetime-edit{color:transparent}
+}
