@@ -578,3 +578,7 @@ input[type=range]{box-shadow:none;background:none}
   .stayd .srow input[type=date],.stayd .srow input[type=date]:focus,.stayd .srow input[type=date]:invalid:focus{color:transparent}
   .stayd .srow input[type=date]::-webkit-datetime-edit,.stayd .srow input[type=date]:focus::-webkit-datetime-edit{color:transparent}
 }
+/* 맛집 탭 추가로 탭 4개 (2026-12-10) */
+.ctabs::before{width:calc((100% - 20px)/4)}
+.cols3[data-show="food"] [data-col="food"]{display:block;animation:ctrise .42s cubic-bezier(.22,.61,.36,1) both}
+@media(min-width:981px) and (max-width:1023px){.cols3{grid-template-columns:repeat(4,minmax(0,1fr))}}

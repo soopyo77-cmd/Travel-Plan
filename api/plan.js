@@ -6,6 +6,7 @@
    키가 없으면 503 { error: 'nokey' } → 화면에서 무료 자동 채우기로 대신함 */
 const C = require('../data.js');
 const S = require('../sights.js');
+require('../restaurants.js'); // C[도시].foods(맛집)를 붙임
 const { cleanDays } = require('../autoplan.js');
 
 const MODEL = process.env.PLAN_MODEL || 'claude-haiku-5-5'; // 저렴형. 1회 약 5원
@@ -88,7 +89,7 @@ module.exports = async (req, res) => {
   const wish = typeof body.wish === 'string' ? body.wish.trim().slice(0, 200) : '';
   const want = (Array.isArray(body.want) ? body.want : []).filter(w => w && C[w.c] && (w.k === 'eat' || w.k === 'sight') && typeof w.n === 'string')
     .slice(0, 80).map(w => ({ c: w.c, k: w.k, n: w.n.slice(0, 60) }))
-    .filter(w => (w.k === 'eat' ? C[w.c].eats : S[w.c] || []).some(x => x.name === w.n)); // 앱 목록에 있는 이름만
+    .filter(w => (w.k === 'eat' ? [...C[w.c].eats, ...(C[w.c].foods || [])] : S[w.c] || []).some(x => x.name === w.n)); // 앱 목록에 있는 이름만
   const fixed = (Array.isArray(body.fixed) ? body.fixed : []).slice(0, MAX_DAYS).map(d => (Array.isArray(d) ? d : []).slice(0, 4)
     .filter(x => x && /^\d{2}:\d{2}$/.test(x.time) && typeof x.title === 'string').map(x => ({ time: x.time, title: x.title.slice(0, 60) })));
 

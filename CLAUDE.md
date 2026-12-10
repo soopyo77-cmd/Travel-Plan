@@ -11,9 +11,10 @@
 - 스크린샷이나 임시 스크립트는 프로젝트 밖(scratchpad)에 둔다. 루트의 `/*.png`는 .gitignore에 들어 있다.
 
 ## 구조 (빌드 없는 순수 JS 정적 페이지)
-불러오는 순서: data.js → hotels.js → sights.js → map.js → prefectures.js → logic.js → autoplan.js → sortable.js → app.js
+불러오는 순서: data.js → restaurants.js → hotels.js → sights.js → map.js → prefectures.js → logic.js → autoplan.js → sortable.js → app.js
 
 - `data.js`: 도시 13곳(JTP_CITIES). 이름, 현 코드, 좌표, 이름표 위치, 하루 경비(엔), 팁, 대표음식(eats)
+- `restaurants.js`: 도시별 맛집 5곳(2026-12-10 사용자 요청, 대표음식 옆 "맛집" 탭). 여행 매거진·블로그(GLTJP, LIVE JAPAN, 트립닷컴, tsunagu Japan 등)에서 여러 번 추천된 가게를 손으로 모은 정적 데이터(키 없음). C[도시].foods로 붙어 예산 분류(식비)·AI 채우기(고른 곳)에도 쓰임. 탭 순서: 대표음식·맛집·숙소·관광지(app.js CTABS)
 - `hotels.js`: 도시별 숙소. 여기어때 평점, 평가 수(500건 이상), 링크
 - `sights.js`: 도시별 관광지 5곳과 입장료
 - `logic.js`: 계획 정규화, 예산 계산, 환전 계획, 원화 100원 단위 반올림, 공유 코드
@@ -66,7 +67,7 @@
 - AI 채우기(2026-12-10 사용자 요청, ♡ 고르기는 사용자 요청으로 뺌): 일정표에 +로 넣은 대표음식·관광지(`pickedOf`가 제목으로 찾음)가 "고른 곳". AI 채우기는 그곳만으로 날짜·시간을 다시 짬(api/plan.js want·fixed, 키 없으면 autoplan.js `pickDays(..., {frame:false})`: 같은 동네 묶기, 하루에 몰리지 않게, 식사는 같은 동네·항목 적은 날 먼저). 숙소 체크인·체크아웃과 직접 쓴 항목은 그대로 두고 그 시간은 비움. 고른 곳이 없으면 확인 후 도시 정보로 추천(ruleDays). 입력칸 아래 #ai-note에 "고른 N곳으로 동선·시간을 짜요". syncStays는 직접 넣은 체크인·체크아웃이 있는 날엔 겹쳐 넣지 않음.
 
 ## 테스트와 확인
-- 단위 테스트: `node --test test/*.mjs` (현재 45개 통과)
+- 단위 테스트: `node --test test/*.mjs` (현재 47개 통과)
 - 화면 확인: Playwright로 390px(모바일)과 1280px(PC)에서 콘솔 오류가 없는지, 가로로 넘치지 않는지 본다. 스크립트는 scratchpad에 두고, scratchpad 폴더에서 실행한다.
 - 이 작업 환경에서는 환율 API 접속이 막혀 있다. 테스트할 때는 응답을 가짜로 만들어 쓴다.
 

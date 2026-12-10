@@ -41,7 +41,7 @@
     const find = (city, title) => {
       if (!city || !C[city]) return null;
       let best = null;
-      for (const e of C[city].eats || []) if (title.includes(e.name) && (!best || e.name.length > best.n.length)) best = { c: city, k: 'eat', n: e.name };
+      for (const e of [...(C[city].eats || []), ...(C[city].foods || [])]) if (title.includes(e.name) && (!best || e.name.length > best.n.length)) best = { c: city, k: 'eat', n: e.name };
       for (const s of (S && S[city]) || []) if (title.includes(s.name) && (!best || s.name.length > best.n.length)) best = { c: city, k: 'sight', n: s.name };
       return best;
     };
@@ -84,7 +84,7 @@
     });
     const byCity = {};
     for (const w of want || []) {
-      const list = w.k === 'eat' ? (C[w.c] && C[w.c].eats) || [] : (S && S[w.c]) || [];
+      const list = w.k === 'eat' ? (C[w.c] ? [...(C[w.c].eats || []), ...(C[w.c].foods || [])] : []) : (S && S[w.c]) || [];
       const x = list.find(v => v.name === w.n);
       if (!x) continue;
       if (!cities.includes(w.c)) { left.push(w); continue; }

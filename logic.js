@@ -108,7 +108,7 @@
   ];
   function itemCat(title, city) {
     const t = String(title || '');
-    if (city && (city.eats || []).some(e => t.includes(e.name))) return 'food';
+    if (city && [...(city.eats || []), ...(city.foods || [])].some(e => t.includes(e.name))) return 'food'; // 대표음식·맛집
     for (const [k, rx] of RX) if (rx.test(t)) return k;
     return 'sights';
   }
