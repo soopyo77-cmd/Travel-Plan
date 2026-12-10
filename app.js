@@ -208,7 +208,7 @@ function drawCard() {
   }
   const c = C[city], d = c.daily;
   const per = d.food + d.transport + d.sights + L.nightYen(plan, city, c) / 2;
-  if (MOB.matches) { $('m-card').innerHTML = `<b>${c.name} <small>${esc(p.ko)}</small></b>`; return; } // 휴대폰 첫 화면: 이름만
+  if (MOB.matches) { $('m-card').innerHTML = `<b>${c.name} <small>${esc(p.ko)}</small></b><span class="mc-sub">${esc(c.tip)}</span>`; return; } // 휴대폰 첫 화면: 이름 + 도시 설명 (Day·금액 없음)
   $('m-card').innerHTML = `<b>${c.name} <small>${esc(p.ko)}</small></b>
     <span class="mc-sub">1인 하루 약 ${won(per)}</span>
     <div class="mc-btns">${dayList(city) ? `<span class="mc-in">${dayList(city)}</span>` : ''}
