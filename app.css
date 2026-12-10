@@ -642,3 +642,11 @@ h1,h2,h3,.btn,.nextbtn{text-wrap:balance}
 .citem input[type=checkbox]{width:17px;height:17px}
 .citem .grip{font-size:10px}
 .citem .ib.x{top:50%;transform:translateY(-50%)}
+/* 준비물 좌/우 2칸(2026-12-10 사용자 요청): 묶음(서류·돈 | 전자기기·생활)을 두 칸으로 나눠 흘림. 묶음 안은 세로 그대로라 끌어 옮기기도 그대로 됨 */
+#checklist{columns:2;column-gap:18px}
+#checklist .cgroup{break-inside:avoid}
+#checklist .cgroup h3{margin-top:6px}
+#checklist #chk-defaults{column-span:all}
+@media(max-width:600px){#checklist{column-gap:12px}.citem .grip{display:none}.citem label{font-size:calc(13px*var(--fz));gap:6px}.citem{padding-right:16px}}
+#checklist .cgroup{padding-bottom:10px}#checklist .cgroup h3{margin:0 0 2px}
+.citem input[type=checkbox]{flex:none}
