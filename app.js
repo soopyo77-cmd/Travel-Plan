@@ -208,6 +208,7 @@ function drawCard() {
   }
   const c = C[city], d = c.daily;
   const per = d.food + d.transport + d.sights + L.nightYen(plan, city, c) / 2;
+  if (MOB.matches) { $('m-card').innerHTML = `<b>${c.name} <small>${esc(p.ko)}</small></b>`; return; } // 휴대폰 첫 화면: 이름만
   $('m-card').innerHTML = `<b>${c.name} <small>${esc(p.ko)}</small></b>
     <span class="mc-sub">1인 하루 약 ${won(per)}</span>
     <div class="mc-btns">${dayList(city) ? `<span class="mc-in">${dayList(city)}</span>` : ''}
@@ -441,12 +442,12 @@ function drawTabs() {
    휴대폰 뒤로 가기 버튼으로 지도에 돌아오도록 history에 기록. PC에서는 body[data-pg]를 CSS가 무시함 */
 const MOB = matchMedia('(max-width:1023px)');
 let page = 'home';
-const PG_TITLE = { budget: '예산', prep: '준비물 · 공유' };
+const PG_TITLE = { budget: '예산', prep: '준비물 체크', share: '공유하기' };
 const dayOfSel = () => plan.cities[activeDay] === sel ? activeDay : plan.cities.indexOf(sel);
 function go(pg, how) {
   const was = page; page = pg; document.body.dataset.pg = pg;
-  const st = { pg, d: activeDay };
-  if (how === 'push') history.pushState(st, ''); else if (how === 'replace') history.replaceState(st, '');
+  const n = (history.state && history.state.n) || 0; // n: 지도에서 몇 페이지 들어왔는지 (← 지도 때 한 번에 돌아가려고)
+  if (how === 'push') history.pushState({ pg, d: activeDay, n: n + 1 }, ''); else if (how === 'replace') history.replaceState({ pg, d: activeDay, n: pg === 'home' ? 0 : n }, '');
   drawPgbar(); drawCard(); snapDays();
   if (MOB.matches && (was !== pg || pg === 'day')) window.scrollTo(0, 0);
   if (pg === 'home' && was !== 'home') { drawMap(true); requestAnimationFrame(() => setVB(vb)); } // 숨겨졌던 지도 크기 다시 맞춤
@@ -474,7 +475,7 @@ function swipeTo(di) {
   if (c) { sel = c; selPref = C[c].pref; }
   $('days').querySelectorAll('.day').forEach(d => d.classList.toggle('active', +d.dataset.day === di));
   drawPanel(); drawTabs();
-  if (MOB.matches) history.replaceState({ pg: 'day', d: di }, '');
+  if (MOB.matches) history.replaceState({ ...history.state, pg: 'day', d: di }, '');
   else { glideUntil = performance.now() + 700; drawMap(true); } // PC: 왼쪽 지도도 그날 도시로
 }
 let swT;
@@ -489,8 +490,8 @@ $('days').addEventListener('scroll', () => {
   }, 120);
 }, { passive: true });
 function openDay(di) { selectDay(di, true); go('day', page === 'home' ? 'push' : 'replace'); }
-function openPage(pg) { go(pg, page === 'home' ? 'push' : 'replace'); }
-function goHome() { if (page === 'home') return; if (history.state && history.state.pg && history.state.pg !== 'home') history.back(); else go('home', 'replace'); }
+function openPage(pg) { if (pg === 'day') { openDay(activeDay); return; } go(pg, 'push'); }
+function goHome() { if (page === 'home') return; const n = (history.state && history.state.n) || 0; if (n > 0) history.go(-n); else go('home', 'replace'); }
 function drawPgbar() {
   drawDnav();
   const bar = $('pgbar'); if (!bar) return;
@@ -505,17 +506,13 @@ function drawPgbar() {
   const a = bar.querySelector('.dtab.on'), box = a && a.parentElement;
   if (a && (a.offsetLeft + a.offsetWidth > box.clientWidth)) box.scrollLeft = a.offsetLeft - 12;
 }
-function drawPgnav() {
-  const total = budgetRows.reduce((a, r) => a + r.yen, 0), list = plan.checklist;
-  $('pgn-bud').textContent = total ? `1인 ${krw(total)}` : '';
-  $('pgn-chk').textContent = list.length ? `${list.length}개 중 ${list.filter(c => c.done).length}개 준비` : '';
-}
 $('pgbar').addEventListener('click', e => {
   if (e.target.closest('[data-back]')) { goHome(); return; }
   if (e.target.closest('[data-tab-add]')) { addDay(); return; }
   const t = e.target.closest('[data-tab]'); if (t) openDay(+t.dataset.tab);
 });
-$('pgnav').addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) openPage(b.dataset.go); });
+/* 페이지 아래 다음 단계 버튼: 일정표 만들기 → 예산 확인하기 → 준비물 체크 → 공유하기 */
+document.addEventListener('click', e => { const b = e.target.closest('.nextbtn[data-go]'); if (b) openPage(b.dataset.go); });
 addEventListener('popstate', e => {
   const st = e.state || {};
   if (st.pg === 'day' && plan.days[st.d]) selectDay(st.d, true);
@@ -545,7 +542,7 @@ function render() {
   $('f-rate').value = +(plan.rate * 100).toFixed(1); rateLabel();
 $('f-flight').value = plan.flightKrw ? comma(plan.flightKrw) : '';
   $('sum-line').textContent = isSample ? '예시 계획(오사카·교토 4박 5일)이 열려 있어요. 지도에서 도시를 고르면 선택한 Day의 도시가 바뀌어요. 또는 "새 계획으로 시작"을 눌러 바꿔 보세요.' : '일정표에서 Day를 고르고 지도에서 도시를 누르면, 그 날의 도시와 예산이 자동으로 바뀌어요.';
-  drawMap(); drawPanel(); drawBudget(); drawDays(); drawCheck(); drawPgnav();
+  drawMap(); drawPanel(); drawBudget(); drawDays(); drawCheck();
 }
 
 /* ---------- 이벤트 ---------- */

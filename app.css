@@ -42,7 +42,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 .step button:first-child{border-radius:calc(10px*var(--rad)) 0 0 calc(10px*var(--rad))}.step button:last-child{border-radius:0 calc(10px*var(--rad)) calc(10px*var(--rad)) 0}
 .btn{font:inherit;font-size:calc(15px*var(--fz));font-weight:600;min-height:var(--btn-h);padding:8px 16px;border-radius:calc(10px*var(--rad));border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
 .btn:hover{border-color:var(--ind)}.btn.primary{background:var(--ind);border-color:var(--ind);color:var(--bg)}
-.btn.ghost{background:none}.btn:disabled{opacity:.45;cursor:default}
+.btn.plain{background:none}.btn:disabled{opacity:.45;cursor:default}
 .btn.sm{min-height:calc(var(--btn-h)*.82);padding:4px 12px;font-size:calc(14px*var(--fz))}
 .btns{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
 .grid2{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:calc(clamp(20px,3vw,44px)*var(--pad));align-items:start}
@@ -336,7 +336,7 @@ input[type=number]{-moz-appearance:textfield;appearance:textfield}
   body:has(#explore[hidden]) header.top,body:has(#explore[hidden]) main{margin-left:0}
 }
 /* 휴대폰(1023px 이하) 페이지 나누기: 첫 화면은 지도 + Day 탭, Day를 누르면 그날 페이지 (app.js go()) */
-.pgbar,.pgnav{display:none}
+.pgbar,.pgnav,.nextbtn{display:none}
 @media(max-width:1023px){
   body:not([data-pg=home]) header.top,body:not([data-pg=home]) .leftcol,body:not([data-pg=home]) #city-chips{display:none}
   body[data-pg=home] #explore .below,body[data-pg=home] main>section:not(#explore){display:none}
@@ -358,12 +358,16 @@ input[type=number]{-moz-appearance:textfield;appearance:textfield}
   .pgbar .pgtabs{position:static;margin:0;padding:0 0 8px;background:none}
   .pgbar .dtab{min-height:38px;padding:4px 10px}
   /* 첫 화면 아래: 예산·준비물 페이지로 가는 버튼 */
-  body[data-pg=home] .pgnav{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
-  .pgnav .note{grid-column:1/-1;margin:0}
-  .pgbtn{font:inherit;text-align:left;display:flex;flex-direction:column;gap:2px;padding:12px 14px;min-height:64px;border:1px solid var(--line);border-radius:calc(14px*var(--rad));background:var(--card);color:var(--ink);cursor:pointer}
-  .pgbtn b{font-size:calc(15px*var(--fz));font-weight:800}
-  .pgbtn b::after{content:" →";color:var(--mut)}
-  .pgbtn span{font-size:calc(13px*var(--fz));color:var(--mut);font-variant-numeric:tabular-nums}
+  body[data-pg=home] .pgnav{display:block;margin-top:16px}
+  /* 다음 단계 버튼: 첫 화면 → 일정표 → 예산 → 준비물 → 공유 */
+  .nextbtn{display:none;width:100%;font:inherit;font-size:calc(16px*var(--fz));font-weight:800;min-height:52px;margin-top:18px;border:1px solid var(--ink);border-radius:calc(12px*var(--rad));background:var(--bg);color:var(--ink);cursor:pointer}
+  .nextbtn.primary{background:var(--ink);color:var(--bg);margin-top:0}
+  body[data-pg=home] .pgnav .nextbtn,body[data-pg=day] #schedule .nextbtn,body[data-pg=budget] #budget .nextbtn,body[data-pg=prep] #chk-wrap .nextbtn{display:block}
+  body[data-pg=prep] #share,body[data-pg=share] #chk-wrap{display:none}
+  body[data-pg=share] main>section:not(#prep){display:none}
+  /* 첫 화면 도시 버튼: 작게, 다섯 칸에 맞춰 */
+  #city-chips{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:10px}
+  #city-chips .chip{font-size:calc(12.5px*var(--fz));min-height:32px;padding:2px 0;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 }
 /* PC(1024px 이상): 일정표도 하루씩 옆으로 넘기기 (트랙패드 스와이프, ‹ › 버튼) */
 .dnav{display:none}
