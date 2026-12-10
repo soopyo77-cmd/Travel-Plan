@@ -202,9 +202,9 @@
     const air = id => names && names[id] && names[id].air;
     const own = di => days[di].some(x => /공항/.test(x.title) && !String(x.note || '').startsWith(STAY));
     const c0 = plan.cities[0] || plan.cities.find(Boolean), a0 = air(c0);
-    if (n && a0 && !own(0)) days[0].push({ id: uid(), time: '', title: `공항에서 이동 · ${a0.ap} → ${a0.to} (${a0.way} 약 ${a0.min}분)`, note: STAY + 'air:in:' + c0, yen: a0.yen, qty: 1 });
+    if (n && a0 && !own(0)) days[0].push({ id: uid(), time: '', title: `${a0.ap} → ${a0.to} (${a0.way} 약 ${a0.min}분)`, note: STAY + 'air:in:' + c0, yen: a0.yen, qty: 1 });
     const cl = plan.cities[n - 1] || plan.cities[n - 2], al = air(cl);
-    if (n > 1 && al && !own(n - 1)) days[n - 1].push({ id: uid(), time: '', title: `공항으로 이동 · ${al.to} → ${al.ap} (${al.way} 약 ${al.min}분)`, note: STAY + 'air:out:' + cl, yen: al.yen, qty: 1 });
+    if (n > 1 && al && !own(n - 1)) days[n - 1].push({ id: uid(), time: '', title: `${al.to} → ${al.ap} (${al.way} 약 ${al.min}분)`, note: STAY + 'air:out:' + cl, yen: al.yen, qty: 1 });
     return { ...plan, days: days.map(sortDay) };
   }
 

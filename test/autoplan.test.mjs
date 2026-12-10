@@ -87,7 +87,7 @@ test('stayTime sets check-in/out times without picking a hotel', () => {
 test('syncStays adds airport ↔ city routes on the first and last day, without a time', () => {
   let p = L.syncStays(L.normalizePlan({ cities: ['osaka', 'osaka', 'kyoto'] }, C), C);
   const air = p.days.map(d => d.filter(x => x.note.startsWith('stay:air:')).map(x => [x.time, x.title, x.yen]));
-  assert.deepEqual(air, [[['', `공항에서 이동 · 간사이공항 → 난바 (난카이 라피트 약 38분)`, 1450]], [], [['', '공항으로 이동 · 교토역 → 간사이공항 (JR 하루카 약 80분)', 3640]]]);
+  assert.deepEqual(air, [[['', `간사이공항 → 난바 (난카이 라피트 약 38분)`, 1450]], [], [['', '교토역 → 간사이공항 (JR 하루카 약 80분)', 3640]]]);
   // 교통비로 계산됨
   assert.equal(L.itemCat(air[0][0][1], C.osaka), 'transport');
   // 다시 맞춰도 하나씩만
@@ -98,15 +98,15 @@ test('syncStays adds airport ↔ city routes on the first and last day, without 
   p = L.syncStays(p, C);
   assert.deepEqual(p.days[0].filter(x => /공항/.test(x.title)).map(x => x.id), ['me']);
   // Day를 늘리거나 줄여도 그때의 첫날·마지막 날로 옮겨 감
-  const where = q => q.days.map((d, i) => d.filter(x => x.note.startsWith('stay:air:')).map(x => i + x.title.slice(0, 7))).flat();
+  const where = q => q.days.map((d, i) => d.filter(x => x.note.startsWith('stay:air:')).map(x => i + x.note.split(':')[2])).flat();
   let q = L.syncStays(L.normalizePlan({ cities: ['osaka', 'osaka', 'kyoto'] }, C), C);
   q = L.syncStays(L.normalizePlan({ ...q, cities: [...q.cities, 'kyoto'], days: [...q.days, []] }, C), C);
-  assert.deepEqual(where(q), ['0공항에서 이동', '3공항으로 이동']);
+  assert.deepEqual(where(q), ['0in', '3out']);
   q = L.syncStays(L.normalizePlan({ ...q, cities: q.cities.slice(0, 2), days: q.days.slice(0, 2) }, C), C);
-  assert.deepEqual(where(q), ['0공항에서 이동', '1공항으로 이동']);
+  assert.deepEqual(where(q), ['0in', '1out']);
   // 하루짜리 일정은 도착만
   const one = L.syncStays(L.normalizePlan({ cities: ['fukuoka'] }, C), C);
-  assert.deepEqual(one.days[0].map(x => x.title), ['공항에서 이동 · 후쿠오카공항 → 하카타역 (지하철 공항선 약 5분)']);
+  assert.deepEqual(one.days[0].map(x => x.title), ['후쿠오카공항 → 하카타역 (지하철 공항선 약 5분)']);
 });
 
 test('syncStays without a start date uses the nights in the plan', () => {
