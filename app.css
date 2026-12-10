@@ -340,3 +340,4 @@ input[type=number]{-moz-appearance:textfield;appearance:textfield}
 .rdate.live::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:#2a9d5c;margin-right:5px;vertical-align:1px}
 .unit:has(#f-rate){flex-wrap:wrap}
 #rate-at[hidden]{display:none}
+@media(max-width:700px){.src{left:auto;right:10px}}

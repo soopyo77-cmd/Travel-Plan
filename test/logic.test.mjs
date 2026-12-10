@@ -82,9 +82,9 @@ test('normalizePlan survives garbage', () => {
   }
 });
 
-test('data: 12 cities with numeric costs', () => {
+test('data: 13 cities with numeric costs', () => {
   const ids = Object.keys(CITIES);
-  assert.equal(ids.length, 12);
+  assert.equal(ids.length, 13);
   for (const id of ids) {
     const c = CITIES[id];
     for (const k of ['hotel', 'food', 'transport', 'sights', 'shopping']) assert.equal(typeof c.daily[k], 'number', id + k);
