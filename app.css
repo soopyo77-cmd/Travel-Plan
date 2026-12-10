@@ -118,7 +118,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 .btable{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 .btable th{font-size:calc(13px*var(--fz));color:var(--mut);font-weight:600;text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
 .btable td{padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
-.btable .r{text-align:right}.btable input{width:110px;text-align:right;min-height:38px;padding:5px 8px}
+.btable .bsrc{display:block;font-size:calc(11px*var(--fz));color:var(--mut);font-weight:400}.btable .r{text-align:right}.btable input{width:110px;text-align:right;min-height:38px;padding:5px 8px}
 .btable tfoot td{font-weight:800;border-bottom:0;padding-top:10px}
 .sw{display:inline-block;width:12px;height:12px;border-radius:calc(3px*var(--rad));margin-right:8px;vertical-align:-1px}
 .man{font-size:calc(11px*var(--fz));color:var(--ver);margin-left:6px}

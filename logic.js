@@ -95,20 +95,46 @@
   /* 모든 금액은 1인 기준. 숙박은 2인 1실 방값의 절반 */
   /* 그 도시 1박 방값(엔, 2인 1실): 고른 호텔의 실제 요금, 없으면 도시 평균 */
   const nightYen = (plan, id, c) => (plan.stayPick && plan.stayPick[id] ? plan.stayPick[id].yen : c.daily.hotel);
+  /* 일정표 항목을 예산 항목으로 나눔: 도시 대표음식 이름 → 식비, 그다음 낱말로 판단. 나머지는 관광 */
+  const RX = [
+    ['transport', /이동|공항|전철|지하철|버스|택시|JR|신칸센|라피트|하루카|패스|열차|기차|페리|→/],
+    ['stay', /체크인|체크아웃|호텔|숙소|료칸/],
+    ['food', /점심|저녁|아침|브런치|식사|카페|디저트|라멘|스시|초밥|야키|덮밥|소바|우동|맛집|이자카야|맥주|시장 .*(해산물|꼬치|간식)/],
+    ['shopping', /쇼핑|기념품|돈키호테|아울렛|면세|드럭|백화점/],
+  ];
+  function itemCat(title, city) {
+    const t = String(title || '');
+    if (city && (city.eats || []).some(e => t.includes(e.name))) return 'food';
+    for (const [k, rx] of RX) if (rx.test(t)) return k;
+    return 'sights';
+  }
+
+  /* 1인 예산. 숙박은 박수 × (고른 호텔 또는 도시 평균) / 2.
+     식비·교통·관광은 일정표 항목 금액의 합계만(빈 날에 평균을 넣지 않음, 사용자 요청).
+     쇼핑은 일정표와 상관없이 도시 하루 평균.
+     숙소 항목(체크인 등)·쇼핑 항목의 금액은 숙박비·쇼핑 평균과 겹치므로 더하지 않음 */
+  const FROM_PLAN = { food: 1, transport: 1, sights: 1 };
   function estimateBudget(plan, cities) {
     const t = { flight: plan.flightKrw / plan.rate, stay: 0, food: 0, transport: 0, sights: 0, shopping: 0 };
+    const src = { food: { items: 0 }, transport: { items: 0 }, sights: { items: 0 }, shopping: { avg: true } };
     const n = plan.days.length;
-    plan.cities.forEach((id, i) => {
-      const c = id && cities[id]; if (!c) return;
-      if (i < n - 1) t.stay += nightYen(plan, id, c) / 2; // 마지막 날은 숙박 없음
-      for (const k of ['food', 'transport', 'sights', 'shopping']) t[k] += c.daily[k];
+    plan.days.forEach((items, i) => {
+      const id = plan.cities[i], c = id && cities[id];
+      if (c && i < n - 1) t.stay += nightYen(plan, id, c) / 2; // 마지막 날은 숙박 없음
+      if (c) t.shopping += c.daily.shopping;
+      for (const it of items || []) {
+        const y = (it.yen || 0) * (it.qty || 1); if (!y) continue;
+        const k = itemCat(it.title, c); if (!FROM_PLAN[k]) continue;
+        t[k] += y; src[k].items++;
+      }
     });
     return CATS.map(([key, label]) => {
       const auto = key === 'flight' ? t[key] : Math.round(t[key]);
       const manual = plan.overrides[key] !== undefined;
-      return { key, label, auto, manual, yen: manual ? plan.overrides[key] : auto };
+      return { key, label, auto, manual, yen: manual ? plan.overrides[key] : auto, src: src[key] || null };
     });
   }
+
 
   /* 2단계: 쓰는 곳(예산) → 내는 방법(환전 계획). 금액은 엔화
      현지 경비 = 식비+교통+관광+쇼핑(+숙박, 현지 결제일 때)
@@ -193,6 +219,6 @@
   const r100 = w => Math.round(w / 100) * 100; // 원화는 100원 단위까지
   const fmtKrw = w => r100(w).toLocaleString('ko-KR') + '원';
 
-  const api = { syncStays, STAY_CI: CI, STAY_CO: CO, dayDiff, nightYen, isYmd, addDays, stayDates, RATE, RATE_AT, CATS, cashPlan, uid, defaultPlan, normalizePlan, stopsOf, estimateBudget, moveItem, sortDay, placeItem, encodePlan, decodePlan, yenToKrw, fmtYen, fmtKrw, r100 };
+  const api = { itemCat, syncStays, STAY_CI: CI, STAY_CO: CO, dayDiff, nightYen, isYmd, addDays, stayDates, RATE, RATE_AT, CATS, cashPlan, uid, defaultPlan, normalizePlan, stopsOf, estimateBudget, moveItem, sortDay, placeItem, encodePlan, decodePlan, yenToKrw, fmtYen, fmtKrw, r100 };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.JTP = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

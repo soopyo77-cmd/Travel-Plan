@@ -8,12 +8,12 @@ const CITIES = require('../data.js');
 const plan = (o = {}) => L.normalizePlan({ ...L.defaultPlan(), ...o });
 
 const T4 = ['tokyo', 'tokyo', 'tokyo', 'tokyo'];
-test('budget is per person: 4 days in Tokyo = half a twin room x 3 nights, food x 4 days', () => {
+test('budget is per person: 4 days in Tokyo = half a twin room x 3 nights, food only from the schedule', () => {
   const p = plan({ people: 5, cities: T4 });
   assert.equal(p.days.length, 4);
   const b = L.estimateBudget(p, CITIES);
   assert.equal(b.find(r => r.key === 'stay').yen, Math.round(3 * CITIES.tokyo.daily.hotel / 2));
-  assert.equal(b.find(r => r.key === 'food').yen, 4 * CITIES.tokyo.daily.food);
+  assert.equal(b.find(r => r.key === 'food').yen, 0);
 });
 
 test('old plans with stops convert to per-day cities', () => {
@@ -143,4 +143,21 @@ test('stayPick: picked hotel rate replaces the city average in the stay budget',
   assert.deepEqual(Object.keys(p.stayPick), ['osaka']);
   assert.equal(L.estimateBudget(p, CITIES).find(r => r.key === 'stay').yen, 30000); // 오사카 2박 x (30000 / 2), 마지막 날 교토는 숙박 없음
   assert.notEqual(base, L.estimateBudget(p, CITIES).find(r => r.key === 'stay').yen);
+});
+
+test('food, transport and sights come only from schedule prices; shopping stays the city average', () => {
+  const it = (title, yen, qty = 1) => ({ id: title, title, time: '', note: '', yen, qty });
+  const p = plan({ cities: ['osaka', 'osaka', 'osaka'], days: [
+    [it('점심 타코야키 · 도톤보리', 800, 2), it('오사카성', 1200), it('난바 → 우메다 이동', 240), it('돈키호테 쇼핑', 9000), it('체크인 · 호텔', 5000)],
+    [it('쿠시카츠 · 신세카이', 2500)],
+    []] });
+  const d = CITIES.osaka.daily, b = Object.fromEntries(L.estimateBudget(p, CITIES).map(r => [r.key, r]));
+  assert.equal(b.food.yen, 1600 + 2500);
+  assert.deepEqual(b.food.src, { items: 2 });
+  assert.equal(b.sights.yen, 1200);
+  assert.equal(b.transport.yen, 240);
+  assert.equal(b.shopping.yen, 3 * d.shopping);
+  assert.equal(b.stay.yen, Math.round(2 * d.hotel / 2));
+  assert.equal(L.itemCat('니시키시장 꼬치·간식 · 니시키'), 'food');
+  assert.equal(L.itemCat('기온 산책'), 'sights');
 });

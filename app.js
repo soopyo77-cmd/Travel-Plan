@@ -326,7 +326,7 @@ function drawBudget() {
   const nDays = plan.days.length;
   $('budget-title').textContent = total ? `1인 예산 ${krw(total)}` : '예산';
   const ae = document.activeElement, keep = ae && $('btable').contains(ae) && ae.dataset.ov ? `[data-ov="${ae.dataset.ov}"]` : null; // 다시 그려도 입력 중인 칸 유지
-  $('btable').innerHTML = rows.map(r => `<tr data-k="${r.key}"><td><span class="sw" style="background:${COLORS[r.key]}"></span>${r.label}${r.manual ? '<span class="man">직접</span>' : ''}</td>
+  $('btable').innerHTML = rows.map(r => `<tr data-k="${r.key}"><td><span class="sw" style="background:${COLORS[r.key]}"></span>${r.label}${r.manual ? '<span class="man">직접</span>' : ''}${!r.manual && r.src ? `<small class="bsrc">${r.src.avg ? '도시 하루 평균' : `일정표 ${r.src.items}개 항목`}</small>` : ''}</td>
     <td class="r">${won(r.yen)}</td>
     <td class="r"><input type="text" class="money" inputmode="numeric" autocomplete="off" data-ov="${r.key}" value="${r.manual ? comma(r.yen * plan.rate) : ''}" placeholder="${comma(r.auto * plan.rate)}" aria-label="${r.label} 직접 입력 (원)"></td></tr>`).join('')
     + `<tr class="tot"><td><b>합계</b></td><td class="r">${won(total)}</td><td></td></tr>`;
