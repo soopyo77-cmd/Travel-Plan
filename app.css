@@ -517,8 +517,7 @@ input[type=range]{box-shadow:none;background:none}
   body.pg-anim main :is(#city-chips,#days,#share){animation-delay:.1s}
   body.pg-anim main .nextbtn{animation-delay:.16s}
   /* 3) 일정표 넘길 때 멈춘 카드가 살짝 커지며 자리 잡음 */
-  body[data-pg=day] .days .day{transition:transform .35s var(--spring),opacity .35s var(--spring)}
-  body[data-pg=day] .days .day:not(.active){transform:scale(.96);opacity:.6}
+  /* (넘기는 동안 옆 카드를 작게·흐리게 하던 효과는 손을 뗀 뒤에야 풀려 시간차처럼 보여서 뺌, 2026-12-10 사용자 요청) */
 }
 /* 4) 대표음식·숙소·관광지 탭: 흰 선택 막대가 옆으로 미끄러짐 */
 .ctabs{position:relative;isolation:isolate}
@@ -628,3 +627,10 @@ body.intro :is(#budget .panel,.nextbtn){animation-delay:.7s}
 .local .lsum span{font-weight:700;font-size:calc(15px*var(--fz))}.local .lsum span small{display:block;font-weight:400;font-size:calc(12px*var(--fz));color:var(--mut)}
 .local .lsum b{font-size:calc(24px*var(--fz));font-weight:800;letter-spacing:-.03em;color:var(--acc);text-align:right;font-variant-numeric:tabular-nums}.local .lsum b small{display:block;font-size:calc(12px*var(--fz));font-weight:600;color:var(--mut);letter-spacing:0}
 .local .lex{margin:8px 2px 0;font-size:calc(13px*var(--fz));color:var(--mut)}.local .lex b{color:var(--ink)}
+
+/* 줄바꿈(2026-12-10 사용자 요청): 한글은 낱말 단위로 넘기고(keep-all), 너무 긴 낱말만 쪼갬. 설명문은 마지막 줄이 한 글자로 남지 않게 */
+body{word-break:keep-all;overflow-wrap:break-word}
+p,.note,.hint,.list li,.item,.mcard,.kpi span,.tip{text-wrap:pretty}
+h1,h2,h3,.btn,.nextbtn{text-wrap:balance}
+/* 휴대폰 일정표 넘기기 빠르게: 카드마다 따로 그려서 넘길 때 버벅임 줄임 */
+@media(max-width:1023px){body[data-pg=day] .days .day{contain:layout paint;will-change:transform}}

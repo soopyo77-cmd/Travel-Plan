@@ -510,25 +510,32 @@ $('dnav').addEventListener('click', e => {
   const di = Math.max(0, Math.min(plan.days.length - 1, activeDay + +b.dataset.dn)), x = dayLeft(di);
   if (x !== null) $('days').scrollTo({ left: x, behavior: 'smooth' });
 });
+let panelRaf = 0;
 function swipeTo(di) {
   activeDay = di; const c = plan.cities[di];
   if (c) { sel = c; selPref = C[c].pref; }
   $('days').querySelectorAll('.day').forEach(d => d.classList.toggle('active', +d.dataset.day === di));
-  drawPanel(); drawTabs();
+  drawTabs();
+  cancelAnimationFrame(panelRaf); panelRaf = requestAnimationFrame(() => { panelRaf = requestAnimationFrame(drawPanel); }); // 무거운 도시 정보는 화면이 멈춘 다음 프레임에 그림(넘기기 시간차 줄임)
   if (MOB.matches) history.replaceState({ ...history.state, pg: 'day', d: di }, '');
   else { glideUntil = performance.now() + 700; drawMap(true); } // PC: 왼쪽 지도도 그날 도시로
 }
 let swT;
+// 멈춘 카드 찾기: 스크롤 위치로 바로 계산(카드 폭이 모두 같음). scrollend가 되는 브라우저는 멈추자마자, 아니면 짧게 기다림
+function settleDay() {
+  const box = $('days'), first = box.querySelector('.day'), second = first && first.nextElementSibling;
+  if (!first) return;
+  const step = second ? second.offsetLeft - first.offsetLeft : box.clientWidth;
+  const di = Math.max(0, Math.min(plan.days.length - 1, Math.round(box.scrollLeft / Math.max(1, step))));
+  if (di !== activeDay) swipeTo(di);
+}
+const hasScrollEnd = 'onscrollend' in window;
 $('days').addEventListener('scroll', () => {
   if (!swipeMode()) return;
   clearTimeout(swT);
-  swT = setTimeout(() => {
-    const box = $('days'), x0 = box.getBoundingClientRect().left + parseFloat(getComputedStyle(box).paddingLeft);
-    let di = activeDay, best = Infinity;
-    box.querySelectorAll('.day').forEach(d => { const g = Math.abs(d.getBoundingClientRect().left - x0); if (g < best) { best = g; di = +d.dataset.day; } });
-    if (di !== activeDay) swipeTo(di);
-  }, 120);
+  swT = setTimeout(settleDay, hasScrollEnd ? 400 : 70); // scrollend가 있으면 그게 먼저 옴(혹시 안 오면 대비)
 }, { passive: true });
+if (hasScrollEnd) $('days').addEventListener('scrollend', () => { if (swipeMode()) { clearTimeout(swT); settleDay(); } });
 function openDay(di) { if (page === 'day') snapSmooth = true; selectDay(di, true); go('day', page === 'home' ? 'push' : 'replace'); }
 function openPage(pg) { if (pg === 'day') { openDay(activeDay); return; } go(pg, 'push'); }
 function goHome() { if (page === 'home') return; const n = (history.state && history.state.n) || 0; if (n > 0) history.go(-n); else go('home', 'replace'); }
