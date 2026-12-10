@@ -135,3 +135,12 @@ test('startDate keeps only real YYYY-MM-DD dates', () => {
   assert.equal(plan({ startDate: 'x' }).startDate, '');
   assert.equal(plan({ startDate: '2028-02-29' }).startDate, '2028-02-29');
 });
+
+test('stayPick: picked hotel rate replaces the city average in the stay budget', () => {
+  const cities = ['osaka', 'osaka', 'kyoto'];
+  const base = L.estimateBudget(plan({ cities }), CITIES).find(r => r.key === 'stay').yen;
+  const p = plan({ cities, stayPick: { osaka: { name: 'X', yen: 30000, site: 'Agoda' }, nowhere: { yen: 1 }, kyoto: { yen: -5 } } });
+  assert.deepEqual(Object.keys(p.stayPick), ['osaka']);
+  assert.equal(L.estimateBudget(p, CITIES).find(r => r.key === 'stay').yen, 30000); // 오사카 2박 x (30000 / 2), 마지막 날 교토는 숙박 없음
+  assert.notEqual(base, L.estimateBudget(p, CITIES).find(r => r.key === 'stay').yen);
+});

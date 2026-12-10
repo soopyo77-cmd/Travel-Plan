@@ -206,20 +206,45 @@ function drawCard() {
     return;
   }
   const c = C[city], d = c.daily;
-  const per = d.food + d.transport + d.sights + d.hotel / 2;
+  const per = d.food + d.transport + d.sights + L.nightYen(plan, city, c) / 2;
   $('m-card').innerHTML = `<b>${c.name} <small>${esc(p.ko)}</small></b>
     <span class="mc-sub">1인 하루 약 ${won(per)}</span>
     <div class="mc-btns">${dayList(city) ? `<span class="mc-in">${dayList(city)}</span>` : ''}
     <button class="btn sm" data-act="more">대표음식·숙소 보기 ↓</button></div>`;
 }
 
+/* 호텔 실제 요금: /api/rates(Vercel 서버 기능 → Xotelo)에서 날짜별 최저 1박 요금(엔, 1실)을 받아 둠 */
+const RATES = {};
+const rateKey = (h, sd) => `${h.ta}|${sd.checkIn}|${sd.checkOut}`;
+function loadRate(h) {
+  const sd = L.stayDates(plan, sel); if (!h.ta || !sd) return;
+  const k = rateKey(h, sd); if (RATES[k]) return;
+  RATES[k] = { state: 'loading' };
+  fetch(`/api/rates?key=${encodeURIComponent(h.ta)}&in=${sd.checkIn}&out=${sd.checkOut}`)
+    .then(r => (r.ok ? r.json() : null))
+    .then(j => { RATES[k] = j && j.min ? { state: 'ok', min: j.min } : { state: 'none' }; })
+    .catch(() => { RATES[k] = { state: 'none' }; })
+    .finally(() => { if (L.stayDates(plan, sel) && rateKey(h, L.stayDates(plan, sel)) === k) drawPanel(); });
+}
+function priceRow(h, i, sd) {
+  const r = h.ta ? RATES[rateKey(h, sd)] : { state: 'none' }, link = esc(window.JTP_HOTEL_URL(h, sd));
+  const picked = plan.stayPick[sel] && plan.stayPick[sel].name === h.name;
+  let body;
+  if (!r || r.state === 'loading') body = '<span class="pr-m">실제 요금 불러오는 중…</span>';
+  else if (r.state === 'ok') body = `<span class="pr-v">1박 <b>${krw(r.min.yen)}</b> <small>${L.fmtYen(r.min.yen)} · ${esc(r.min.site)} · 2인 1실</small></span>
+        <button class="btn sm pick${picked ? ' on' : ''}" data-act="pick" data-i="${i}" aria-pressed="${picked}">${picked ? '✓ 예산에 반영됨' : '예산에 넣기'}</button>`;
+  else body = '<span class="pr-m">요금 정보 없음</span>';
+  return `<div class="prow">${body}<a class="lp" href="${link}" target="_blank" rel="noopener" aria-label="${esc(h.name)} 여기어때에서 이 날짜 요금 보기">여기어때 ↗</a></div>`;
+}
 /* 숙소 탭: 출발 날짜를 넣으면 이 도시에 묵는 날짜로 호텔 최저가 링크를 만듦 */
 const md = ymd => { const [, m, dd] = ymd.split('-'); const w = '일월화수목금토'[new Date(ymd + 'T00:00:00Z').getUTCDay()]; return `${+m}/${+dd}(${w})`; };
 function stayBox(id) {
   const sd = L.stayDates(plan, id);
   const msg = !sd ? '출발 날짜를 넣으면 호텔마다 그 날짜의 최저가 링크가 생겨요.'
     : `${md(sd.checkIn)} ~ ${md(sd.checkOut)} · ${sd.nights}박 · 2인 1실 기준${sd.inPlan ? '' : ' (일정에 이 도시 숙박이 없어 출발일 1박으로 찾아요)'}`;
-  return `<div class="stayd"><label>출발 날짜 (Day 1) <input type="date" id="f-start" value="${esc(plan.startDate)}"></label><p class="note">${msg}</p></div>`;
+  const pk = plan.stayPick[id];
+  const pmsg = pk ? `<p class="note pk">예산 반영 중: <b>${esc(pk.name)}</b> 1박 ${krw(pk.yen)} (1인 ${krw(pk.yen / 2)}) <button type="button" class="lnk" data-act="unpick">해제</button></p>` : '';
+  return `<div class="stayd">${pmsg}<label>출발 날짜 (Day 1) <input type="date" id="f-start" value="${esc(plan.startDate)}"></label><p class="note">${msg}</p></div>`;
 }
 function drawPanel() {
   drawCard();
@@ -231,14 +256,15 @@ function drawPanel() {
       <p class="note">지도에서 진하게 칠해진 현이 정보가 있는 도시예요.</p>`;
     return;
   }
-  const c = C[sel], d = c.daily, sd = L.stayDates(plan, sel);
+  const c = C[sel], d = c.daily, sd = L.stayDates(plan, sel), night = L.nightYen(plan, sel, c), pick = plan.stayPick[sel];
+  if (sd) hotelsOf(sel).forEach(loadRate);
   const per = d.food + d.transport + d.sights;
   const cell = (k, y) => `<div><span>${k}</span>${won(y)}</div>`;
   $('city-panel').innerHTML = `
     <h2>${c.name} <small>${c.ja}</small></h2>
     <p class="note tip">${esc(c.tip)}</p>
     <h3>하루 예상 경비</h3>
-    <div class="daily">${cell('숙박 (1박, 2인 1실 기준)', d.hotel / 2)}${cell('식비 (1인)', d.food)}${cell('교통 (1인)', d.transport)}${cell('관광 (1인)', d.sights)}${cell('하루 합계*', per + d.hotel / 2)}</div>
+    <div class="daily">${cell(pick ? '숙박 (고른 호텔, 1인)' : '숙박 (1박, 2인 1실 기준)', night / 2)}${cell('식비 (1인)', d.food)}${cell('교통 (1인)', d.transport)}${cell('관광 (1인)', d.sights)}${cell('하루 합계*', per + night / 2)}</div>
     <p class="note">* 모든 금액은 1인 기준이에요. 숙박은 2인 1실 방값을 나눈 금액이고, 대략적인 추정치예요.</p>
     <div class="ctabs" role="tablist" aria-label="보기 선택">${[['eat', '대표음식'], ['stay', '숙소'], ['sight', '관광지']].map(([k, t]) => `<button role="tab" data-ctab="${k}" aria-selected="${colTab === k}"${colTab === k ? ' class="on"' : ''}>${t}</button>`).join('')}</div>
     <div class="cols3" data-show="${colTab}"><section class="col" data-col="eat">
@@ -251,7 +277,8 @@ function drawPanel() {
     <p class="note src2">여기어때 한국인 평점 높은 순 · 평가 500건 이상 · ${window.JTP_HOTELS_AT} 기준</p>
     ${stayBox(sel)}
     <ul class="list">${hotelsOf(sel).map((h, i) => `<li><div><a class="nm" href="${esc(window.JTP_HOTEL_URL(h, sd))}" target="_blank" rel="noopener">${esc(h.name)} ↗</a><div class="k">${esc(h.area)}</div></div>
-      <span class="p"><b class="star">★ ${h.rating.toFixed(1)}</b><small>평가 ${h.reviews.toLocaleString('ko-KR')}건</small>${sd ? `<a class="lp" href="${esc(window.JTP_HOTEL_URL(h, sd))}" target="_blank" rel="noopener" aria-label="${esc(h.name)} 이 날짜 최저가 보기">최저가 보기 ↗</a>` : ''}</span>
+      <span class="p"><b class="star">★ ${h.rating.toFixed(1)}</b><small>평가 ${h.reviews.toLocaleString('ko-KR')}건</small></span>
+      ${sd ? priceRow(h, i, sd) : ''}
       <button class="ib" data-act="stay" data-i="${i}" aria-label="${esc(h.name)} 일정에 추가">+</button></li>`).join('')}</ul></section>
     <section class="col" data-col="sight">
     <h3 class="hrow">관광지 <a class="ext" href="${gmap(c.name + ' 관광지')}" target="_blank" rel="noopener">구글지도에서 더 찾기 ↗</a></h3>
@@ -529,6 +556,14 @@ $('city-panel').addEventListener('click', e => {
   const c = C[sel], i = +b.dataset.i;
   if (b.dataset.act === 'eat') addItemForCity(sel, `${c.eats[i].name} · ${c.eats[i].area}`, c.eats[i].yen);
   if (b.dataset.act === 'sight') { const t = window.JTP_SIGHTS[sel][i]; addItemForCity(sel, t.name, t.yen); }
+  if (b.dataset.act === 'pick' || b.dataset.act === 'unpick') {
+    const p = clone(), h = b.dataset.act === 'pick' ? hotelsOf(sel)[i] : null, sd = L.stayDates(plan, sel);
+    const r = h && sd && RATES[rateKey(h, sd)];
+    if (!h || (p.stayPick[sel] && p.stayPick[sel].name === h.name)) { delete p.stayPick[sel]; commit(p); toast(`${C[sel].name} 숙박비를 도시 평균으로 되돌렸어요`); return; }
+    if (!r || r.state !== 'ok') return;
+    p.stayPick[sel] = { name: h.name, yen: r.min.yen, site: r.min.site, at: sd.checkIn };
+    commit(p); toast(`${h.name} 1박 ${krw(r.min.yen)}을 예산 숙박비에 넣었어요`); return;
+  }
   if (b.dataset.act === 'stay') { const h = hotelsOf(sel)[i]; addItemForCity(sel, `체크인 · ${h.name} (${h.area})`, 0); }
 });
 

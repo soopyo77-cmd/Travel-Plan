@@ -22,3 +22,8 @@ test('hotel link carries the stay dates and 2 guests', () => {
   assert.equal(window.JTP_HOTEL_URL(h, null), h.url);
   assert.equal(window.JTP_HOTEL_URL(h, { checkIn: '2027-01-20', checkOut: '2027-01-22' }), h.url + '?checkIn=2027-01-20&checkOut=2027-01-22&personal=2');
 });
+
+test('TripAdvisor keys look right and belong to the city', () => {
+  const geo = { sapporo: 'g298560', kanazawa: 'g298115', tokyo: 'g298184', yokohama: 'g298173', nagoya: 'g298106', kyoto: 'g298564', osaka: 'g298566', kobe: 'g298562', nara: 'g298198', hiroshima: 'g298561', fukuoka: 'g298207', kagoshima: 'g298211', naha: 'g298224' };
+  for (const [id, list] of Object.entries(window.JTP_HOTELS)) for (const h of list) if (h.ta) assert.ok(h.ta.startsWith(geo[id] + '-d'), h.name);
+});
