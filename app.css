@@ -650,3 +650,11 @@ h1,h2,h3,.btn,.nextbtn{text-wrap:balance}
 @media(max-width:600px){#checklist{column-gap:12px}.citem .grip{display:none}.citem label{font-size:calc(13px*var(--fz));gap:6px}.citem{padding-right:16px}}
 #checklist .cgroup{padding-bottom:10px}#checklist .cgroup h3{margin:0 0 2px}
 .citem input[type=checkbox]{flex:none}
+/* 휴대폰 준비물(2026-12-10 사용자 요청): 항목은 조금 크게, 추가 칸은 작게 */
+@media(max-width:600px){
+  .citem label{min-height:38px;font-size:calc(14px*var(--fz))}
+  .citem input[type=checkbox]{width:18px;height:18px}
+  #chk-add{gap:6px;margin-top:6px}
+  #chk-add :is(select,input,.btn){min-height:36px;height:36px;padding:0 10px;font-size:16px;border-radius:10px}
+  #chk-add select{flex:0 0 auto;width:auto;max-width:84px}
+}

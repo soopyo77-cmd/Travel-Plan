@@ -2,7 +2,7 @@
 (function (root) {
   const P = (lon, lat) => [(lon - 128) * 50, (46 - lat) * 62];
   const POK = (lon, lat) => [150 + (lon - 127.68) * 80, 150 + (26.21 - lat) * 99];
-  const BASE = { x: 40, y: 0, w: 860, h: 950 };
+  const BASE = { x: 12, y: 8, w: 912, h: 1008 }; // 2026-12-10: 홋카이도 동쪽·규슈 서쪽·남쪽 섬이 테두리에 잘려 여백을 넓힘(비율 그대로)
   const MAX_Z = 14;
 
   const cityXY = (c, id) => (id === 'naha' ? POK : P)(c.lon, c.lat);
