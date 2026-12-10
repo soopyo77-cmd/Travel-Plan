@@ -12,7 +12,8 @@ test('ruleDays fills arrival, move, full and last days without repeats', () => {
   assert.equal(days.length, 5);
   assert.match(days[0][0].title, /오사카 도착/);
   assert.match(days[2][0].title, /오사카 → 교토 이동/);
-  assert.ok(days[2].some(x => x.title === '체크인 · 교토 호텔'));
+  assert.ok(!days[2].some(x => /체크인/.test(x.title))); // 고른 호텔은 syncStays가 넣음
+  assert.ok(days[0].some(x => x.title === '체크인 · 숙소'));
   assert.match(days[4].at(-1).title, /공항/);
   assert.equal(days[1].length, 5);
   const titles = days.flat().map(x => x.title).filter(t => !/자유 시간|근처 맛집/.test(t));
@@ -60,4 +61,23 @@ test('api/plan asks Claude with a JSON schema and returns cleaned days', async (
     assert.match(b.messages[0].content, /Day 1 \(01-20 수\): 오사카/);
     assert.match(b.messages[0].content, /맛집 위주/);
   } finally { globalThis.fetch = orig; }
+});
+
+const L = require('../logic.js');
+test('stayDate overrides check-in/out dates and syncStays puts hotel times into the right days', () => {
+  let p = L.normalizePlan({ startDate: '2027-01-20', cities: ['osaka', 'osaka', 'kyoto', 'kyoto', 'kyoto'],
+    stayPick: { kyoto: { name: 'K호텔', yen: 10000, ci: '16:00' } }, stayDate: { osaka: { in: '2027-01-20', out: '2027-01-22' }, nope: { in: '2027-01-20', out: '2027-01-21' }, kyoto: { in: '2027-01-23', out: '2027-01-22' } } }, C);
+  assert.deepEqual(Object.keys(p.stayDate), ['osaka']); // 없는 도시·거꾸로 된 날짜는 버림
+  assert.equal(L.stayDates(p, 'osaka').custom, true);
+  p.days[2].push({ id: 'old', time: '15:00', title: '체크인 · 예전', note: 'stay:in:kyoto', yen: 0, qty: 1 });
+  p = L.syncStays(p);
+  assert.deepEqual(p.days.map(d => d.map(x => x.time + ' ' + x.title)), [[], [], ['16:00 체크인 · K호텔'], [], ['11:00 체크아웃 · K호텔']]);
+  p.stayDate.kyoto = { in: '2027-01-23', out: '2027-01-24' };
+  p = L.syncStays(p);
+  assert.deepEqual(p.days.map(d => d.length), [0, 0, 0, 1, 1]);
+});
+
+test('syncStays without a start date uses the nights in the plan', () => {
+  const p = L.syncStays(L.normalizePlan({ cities: ['tokyo', 'tokyo', 'tokyo'], stayPick: { tokyo: { name: 'T', yen: 9000 } } }, C));
+  assert.deepEqual(p.days.map(d => d.map(x => x.time + ' ' + x.title)), [['15:00 체크인 · T'], [], ['11:00 체크아웃 · T']]);
 });

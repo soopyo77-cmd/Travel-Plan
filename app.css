@@ -93,7 +93,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 .list li>div{flex:1}
 .stayd{margin:4px 0 6px}.stayd label{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:calc(14px*var(--fz))}
 .stayd input{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:calc(8px*var(--rad));background:var(--bg);color:var(--ink)}
-.stayd .note{margin:4px 0 0}
+.stayd .note{margin:4px 0 0}.stayd .srow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 0;max-width:420px}.stayd .srow label{flex-direction:column;align-items:stretch;gap:3px;font-size:calc(12px*var(--fz));color:var(--mut)}.stayd .srow input{width:100%;min-width:0;min-height:38px}.stayd .lnk{font:inherit;background:none;border:0;color:var(--ind);cursor:pointer;padding:2px 4px;text-decoration:underline}
 .list li{flex-wrap:wrap}
 .list li>.prow{order:3;flex:0 0 100%;display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap;margin-top:2px;font-size:calc(13px*var(--fz))}
 .prow .pr-v b{font-variant-numeric:tabular-nums}.prow .pr-v small{color:var(--mut);font-size:calc(11px*var(--fz))}
@@ -137,8 +137,7 @@ body.dragging-item{cursor:grabbing;user-select:none;-webkit-user-select:none}
 .item .tt{font-weight:600;align-self:center;overflow-wrap:anywhere}
 .item .meta{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:calc(13px*var(--fz));color:var(--mut)}
 .item .meta select{min-height:36px;padding:3px 6px;font-size:calc(14px*var(--fz))}.item .meta .sp{flex:1}
-.aiplan{display:flex;gap:8px;margin:4px 0 0}.aiplan input{flex:1;min-width:0}.aiplan .btn{white-space:nowrap}
-@media (max-width:560px){.aiplan{flex-direction:column}}
+.aiplan{display:flex;gap:8px;margin:4px 0 0;align-items:center}.aiplan input{flex:1;min-width:0;min-height:40px;padding:6px 10px}.aiplan .btn{white-space:nowrap;min-height:40px;padding:4px 14px;font-size:calc(14px*var(--fz))}
 .addrow{display:flex;gap:6px;margin-top:8px}.addrow input{flex:1;min-width:0}
 .day .addrow input{min-height:38px;padding:6px 9px;font-size:calc(15px*var(--fz))}.day .addrow .btn{min-height:38px}
 .progress{height:10px;background:var(--line);border-radius:99px;overflow:hidden}.progress span{display:block;height:100%;background:var(--ind);transition:width .3s}

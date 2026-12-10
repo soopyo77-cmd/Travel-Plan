@@ -266,12 +266,18 @@ function priceRow(h, i, sd) {
 const md = ymd => { const [, m, dd] = ymd.split('-'); const w = '일월화수목금토'[new Date(ymd + 'T00:00:00Z').getUTCDay()]; return `${+m}/${+dd}(${w})`; };
 function stayBox(id) {
   const sd = L.stayDates(plan, id);
-  const msg = !sd ? '출발 날짜를 넣으면 호텔마다 그 날짜의 최저가 링크가 생겨요.'
-    : `${md(sd.checkIn)} ~ ${md(sd.checkOut)} · ${sd.nights}박 · 2인 1실 기준${sd.inPlan ? '' : ' (일정에 이 도시 숙박이 없어 출발일 1박으로 찾아요)'}`;
+  const msg = !sd ? '출발 날짜나 체크인·체크아웃 날짜를 넣으면 호텔마다 그 날짜의 실제 요금이 나와요.'
+    : `${md(sd.checkIn)} ~ ${md(sd.checkOut)} · ${sd.nights}박 · 2인 1실 기준${sd.custom ? ' · 직접 정한 날짜 <button type="button" class="lnk" data-act="stay-auto">일정에 맞추기</button>' : sd.inPlan ? '' : ' (일정에 이 도시 숙박이 없어 출발일 1박으로 찾아요)'}`;
   const pk = plan.stayPick[id];
   const pmsg = pk ? `<p class="note pk">예산 반영 중: <b>${esc(pk.name)}</b> 1박 ${krw(pk.yen)} (1인 ${krw(pk.yen / 2)}) <button type="button" class="lnk" data-act="unpick">해제</button></p>` : '';
-  return `<div class="stayd">${pmsg}<label>출발 날짜 (Day 1) <input type="date" id="f-start" value="${esc(plan.startDate)}"></label><p class="note">${msg}</p></div>`;
+  const times = pk ? `<div class="srow"><label>체크인 시간<input type="time" data-stt="ci" value="${esc(pk.ci || L.STAY_CI)}"></label><label>체크아웃 시간<input type="time" data-stt="co" value="${esc(pk.co || L.STAY_CO)}"></label></div>
+    <p class="note">고른 호텔의 체크인·체크아웃이 일정표에 자동으로 들어가요. 시간은 일본 호텔의 보통 시간이라 예약 확인서와 다르면 고쳐 주세요.</p>` : '';
+  return `<div class="stayd">${pmsg}<label>출발 날짜 (Day 1) <input type="date" id="f-start" value="${esc(plan.startDate)}"></label>
+    <div class="srow"><label>체크인 날짜<input type="date" data-sdt="in" value="${sd ? sd.checkIn : ''}"></label><label>체크아웃 날짜<input type="date" data-sdt="out" value="${sd ? sd.checkOut : ''}"></label></div>
+    <p class="note">${msg}</p>${times}</div>`;
 }
+/* 고른 호텔 체크인·체크아웃을 일정표에 다시 넣고 저장 */
+const commitStay = p => commit(L.syncStays(L.normalizePlan(p, C)));
 function drawPanel() {
   drawCard();
   if (!cityOfPref(selPref)) {
@@ -575,8 +581,22 @@ $('city-panel').addEventListener('change', e => {
     if (staySort === 'price' && !L.stayDates(plan, sel)) toast('출발 날짜를 넣으면 가격순으로 정렬돼요');
     return;
   }
+  const sdt = e.target.dataset.sdt, stt = e.target.dataset.stt;
+  if (stt) {
+    const p = clone(); if (!p.stayPick[sel]) return;
+    p.stayPick[sel][stt] = /^\d{2}:\d{2}$/.test(e.target.value) ? e.target.value : '';
+    commitStay(p); toast(`${stt === 'ci' ? '체크인' : '체크아웃'} 시간을 ${p.stayPick[sel][stt] || (stt === 'ci' ? L.STAY_CI : L.STAY_CO)}로 바꿨어요`); return;
+  }
+  if (sdt) {
+    const p = clone(), cur = L.stayDates(plan, sel) || {}, v = L.isYmd(e.target.value) ? e.target.value : '';
+    let din = sdt === 'in' ? v : cur.checkIn, dout = sdt === 'out' ? v : cur.checkOut;
+    if (sdt === 'in' && din && (!dout || dout <= din)) dout = L.addDays(din, Math.max(1, cur.nights || 1)); // 체크인을 옮기면 박수 유지
+    if (!din || !dout || dout <= din) { toast('체크아웃은 체크인 다음 날 이후로 골라 주세요'); drawPanel(); return; }
+    p.stayDate[sel] = { in: din, out: dout };
+    commitStay(p); toast(`${C[sel].name} 숙박을 ${md(din)} ~ ${md(dout)}로 정했어요`); return;
+  }
   if (e.target.id !== 'f-start') return;
-  const p = clone(); p.startDate = L.isYmd(e.target.value) ? e.target.value : ''; commit(p);
+  const p = clone(); p.startDate = L.isYmd(e.target.value) ? e.target.value : ''; commitStay(p);
   toast(p.startDate ? `출발 날짜를 ${md(p.startDate)}로 정했어요` : '출발 날짜를 지웠어요');
 });
 $('city-panel').addEventListener('click', e => {
@@ -590,10 +610,13 @@ $('city-panel').addEventListener('click', e => {
   if (b.dataset.act === 'pick' || b.dataset.act === 'unpick') {
     const p = clone(), h = b.dataset.act === 'pick' ? hotelsOf(sel)[i] : null, sd = L.stayDates(plan, sel);
     const r = h && sd && RATES[rateKey(h, sd)];
-    if (!h || (p.stayPick[sel] && p.stayPick[sel].name === h.name)) { delete p.stayPick[sel]; commit(p); toast(`${C[sel].name} 숙박비를 도시 평균으로 되돌렸어요`); return; }
+    if (!h || (p.stayPick[sel] && p.stayPick[sel].name === h.name)) { delete p.stayPick[sel]; commitStay(p); toast(`${C[sel].name} 숙박비를 도시 평균으로 되돌렸어요`); return; }
     if (!r || r.state !== 'ok') return;
-    p.stayPick[sel] = { name: h.name, yen: r.min.yen, site: r.min.site, at: sd.checkIn };
-    commit(p); toast(`${h.name} 1박 ${krw(r.min.yen)}을 예산 숙박비에 넣었어요`); return;
+    const was = p.stayPick[sel] || {};
+    p.stayPick[sel] = { name: h.name, yen: r.min.yen, site: r.min.site, at: sd.checkIn, ci: was.ci || '', co: was.co || '' };
+    commitStay(p); toast(`${h.name}을 예산에 넣고 체크인·체크아웃을 일정표에 넣었어요`); return;
+  }
+  if (b.dataset.act === 'stay-auto') { const p = clone(); delete p.stayDate[sel]; commitStay(p); toast('숙박 날짜를 일정에 맞췄어요'); return;
   }
   if (b.dataset.act === 'stay') { const h = hotelsOf(sel)[i]; addItemForCity(sel, `체크인 · ${h.name} (${h.area})`, 0); }
 });
@@ -798,7 +821,7 @@ $('aiplan').addEventListener('submit', async e => {
   const filled = days || window.JTP_AUTO.ruleDays({ ...p, cities }, C, window.JTP_SIGHTS);
   p.days = p.days.map((_, di) => L.sortDay((filled[di] || []).map(x => ({ id: L.uid(), time: x.time, title: x.title, note: '', yen: x.yen || 0, qty: 1 }))));
   btn.disabled = false; btn.textContent = label;
-  commit(p);
+  commitStay(p);
   toast(days ? 'AI가 일정을 채웠어요. 꾹 눌러 옮기거나 ✕로 지울 수 있어요' : `${why} 무료 자동 채우기로 만들었어요`);
 });
 

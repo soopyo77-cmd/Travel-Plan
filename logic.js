@@ -34,7 +34,12 @@
     // 도시별로 고른 호텔과 실제 1박 요금(엔, 1실). 예산의 숙박비에 그 도시 평균 대신 씀
     p.stayPick = {};
     const sp = r.stayPick && typeof r.stayPick === 'object' ? r.stayPick : {};
-    for (const [c, v] of Object.entries(sp)) if (ok(c) && v && num(v.yen) > 0) p.stayPick[c] = { name: str(v.name, 80), yen: Math.round(num(v.yen)), site: str(v.site, 40), at: isYmd(v.at) ? v.at : '' };
+    const hm = v => (typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v) ? v : '');
+    for (const [c, v] of Object.entries(sp)) if (ok(c) && v && num(v.yen) > 0) p.stayPick[c] = { name: str(v.name, 80), yen: Math.round(num(v.yen)), site: str(v.site, 40), at: isYmd(v.at) ? v.at : '', ci: hm(v.ci), co: hm(v.co) };
+    // 도시별로 직접 정한 체크인·체크아웃 날짜(없으면 출발 날짜와 일정으로 계산)
+    p.stayDate = {};
+    const sdt = r.stayDate && typeof r.stayDate === 'object' ? r.stayDate : {};
+    for (const [c, v] of Object.entries(sdt)) if (ok(c) && v && isYmd(v.in) && isYmd(v.out) && v.out > v.in && dayDiff(v.in, v.out) <= 30) p.stayDate[c] = { in: v.in, out: v.out };
     // 날짜별 도시. 예전 형식(stops: 도시·박수)은 날짜별로 풀어서 받음
     let dc = arr(r.cities).map(c => (ok(c) ? c : null));
     if (!Array.isArray(r.cities) && Array.isArray(r.stops)) {
@@ -64,11 +69,14 @@
     if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
     const d = new Date(v + 'T00:00:00Z'); return !isNaN(d) && d.toISOString().slice(0, 10) === v;
   }
+  const dayDiff = (a, b) => Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 864e5);
   const addDays = (ymd, n) => { const d = new Date(ymd + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 
   /* 그 도시에서 처음 묵는 구간의 체크인·체크아웃. 밤 i는 cities[i]에서 잠(마지막 날 제외).
      출발 날짜가 없으면 null, 그 도시에서 자는 밤이 없으면 출발일 1박 */
   function stayDates(plan, city) {
+    const o = plan.stayDate && plan.stayDate[city];
+    if (o && isYmd(o.in) && isYmd(o.out) && o.out > o.in) return { checkIn: o.in, checkOut: o.out, nights: dayDiff(o.in, o.out), inPlan: true, custom: true };
     if (!isYmd(plan.startDate)) return null;
     const nights = plan.cities.slice(0, Math.max(0, plan.cities.length - 1));
     const a = nights.indexOf(city);
@@ -140,6 +148,23 @@
     return { ...plan, days };
   }
 
+  /* 고른 호텔의 체크인·체크아웃을 일정표에 넣음(note 'stay:'로 표시해 다시 계산할 때 바꿔 끼움).
+     출발 날짜가 있으면 숙박 날짜로 Day를 찾고, 없으면 일정에서 그 도시에 처음 묵는 밤으로 찾음 */
+  const STAY = 'stay:', CI = '15:00', CO = '11:00';
+  function syncStays(plan) {
+    const days = plan.days.map(d => d.filter(it => !String(it.note || '').startsWith(STAY)));
+    const n = days.length, nights = plan.cities.slice(0, Math.max(0, n - 1));
+    for (const [city, h] of Object.entries(plan.stayPick || {})) {
+      const sd = stayDates(plan, city);
+      let a = -1, b = -1;
+      if (sd && sd.inPlan && isYmd(plan.startDate)) { a = dayDiff(plan.startDate, sd.checkIn); b = dayDiff(plan.startDate, sd.checkOut); }
+      else { a = nights.indexOf(city); if (a < 0) continue; b = a; while (b + 1 < nights.length && nights[b + 1] === city) b++; b++; }
+      const add = (di, time, kind, word) => { if (di >= 0 && di < n) days[di].push({ id: uid(), time, title: `${word} · ${h.name}`, note: STAY + kind + ':' + city, yen: 0, qty: 1 }); };
+      add(a, h.ci || CI, 'in', '체크인'); add(b, h.co || CO, 'out', '체크아웃');
+    }
+    return { ...plan, days: days.map(sortDay) };
+  }
+
   /* 공유 코드: JSON → deflate-raw → base64url */
   async function pipe(bytes, Stream) {
     const s = new Blob([bytes]).stream().pipeThrough(new Stream('deflate-raw'));
@@ -168,6 +193,6 @@
   const r100 = w => Math.round(w / 100) * 100; // 원화는 100원 단위까지
   const fmtKrw = w => r100(w).toLocaleString('ko-KR') + '원';
 
-  const api = { nightYen, isYmd, addDays, stayDates, RATE, RATE_AT, CATS, cashPlan, uid, defaultPlan, normalizePlan, stopsOf, estimateBudget, moveItem, sortDay, placeItem, encodePlan, decodePlan, yenToKrw, fmtYen, fmtKrw, r100 };
+  const api = { syncStays, STAY_CI: CI, STAY_CO: CO, dayDiff, nightYen, isYmd, addDays, stayDates, RATE, RATE_AT, CATS, cashPlan, uid, defaultPlan, normalizePlan, stopsOf, estimateBudget, moveItem, sortDay, placeItem, encodePlan, decodePlan, yenToKrw, fmtYen, fmtKrw, r100 };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.JTP = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

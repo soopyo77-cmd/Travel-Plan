@@ -19,15 +19,16 @@
       const e = list.find(x => !used.has(x) && !(what === '저녁' && LIGHT.test(x.kind))) || list.find(x => !used.has(x));
       if (e) used.add(e);
       return e ? it(time, `${what} ${label(e)}`, e.yen) : it(time, `${what} 근처 맛집 찾아보기`); };
-    const stay = city => { const h = plan.stayPick && plan.stayPick[city]; return it('15:00', `체크인 · ${h && h.name ? h.name : '숙소'}`); };
+    // 호텔을 고른 도시는 체크인·체크아웃을 앱이 따로 넣으므로(logic.syncStays) 여기선 빼기
+    const stay = city => (plan.stayPick && plan.stayPick[city] ? null : it('15:00', '체크인 · 숙소'));
 
     return cities.map((city, d) => {
       if (!city || !C[city]) return [];
       const name = C[city].name, prev = d > 0 ? cities[d - 1] : null;
       const first = d === 0, last = n > 1 && d === n - 1, moved = !first && prev && prev !== city && C[prev];
       if (last) return [sight(city, '10:00'), meal(city, '12:00', '점심'), it('15:00', '공항으로 이동 · 귀국')];
-      if (first) return [it('11:00', `${name} 도착 · 숙소에 짐 맡기기`), meal(city, '13:00', '점심'), stay(city), sight(city, '16:00'), meal(city, '19:00', '저녁')];
-      if (moved) return [it('10:00', `${C[prev].name} → ${name} 이동`), meal(city, '12:00', '점심'), stay(city), sight(city, '16:00'), meal(city, '19:00', '저녁')];
+      if (first) return [it('11:00', `${name} 도착 · 숙소에 짐 맡기기`), meal(city, '13:00', '점심'), stay(city), sight(city, '16:00'), meal(city, '19:00', '저녁')].filter(Boolean);
+      if (moved) return [it('10:00', `${C[prev].name} → ${name} 이동`), meal(city, '12:00', '점심'), stay(city), sight(city, '16:00'), meal(city, '19:00', '저녁')].filter(Boolean);
       return [sight(city, '10:00'), meal(city, '12:00', '점심'), sight(city, '14:00'), sight(city, '16:00'), meal(city, '19:00', '저녁')];
     });
   }
