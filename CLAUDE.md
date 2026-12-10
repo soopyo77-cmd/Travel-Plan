@@ -11,7 +11,7 @@
 - 스크린샷이나 임시 스크립트는 프로젝트 밖(scratchpad)에 둔다. 루트의 `/*.png`는 .gitignore에 들어 있다.
 
 ## 구조 (빌드 없는 순수 JS 정적 페이지)
-불러오는 순서: data.js → hotels.js → sights.js → design.js → map.js → prefectures.js → logic.js → autoplan.js → sortable.js → app.js → design-ui.js
+불러오는 순서: data.js → hotels.js → sights.js → map.js → prefectures.js → logic.js → autoplan.js → sortable.js → app.js
 
 - `data.js`: 도시 13곳(JTP_CITIES). 이름, 현 코드, 좌표, 이름표 위치, 하루 경비(엔), 팁, 대표음식(eats)
 - `hotels.js`: 도시별 숙소. 여기어때 평점, 평가 수(500건 이상), 링크
@@ -22,8 +22,8 @@
 - `api/rates.js`: Vercel 서버 기능. Xotelo(트립어드바이저 기반, 무료·키 없음, 비공식)에서 호텔 1박 요금(엔, 1실)을 받아 줌. 브라우저에서 바로 부르면 CORS로 막힘
 - `autoplan.js`: 일정 자동 작성. `ruleDays`(무료 규칙 기반: 도착→점심→관광→저녁, 이동일·귀국일 처리), `cleanDays`(AI 응답 정리)
 - `api/plan.js`: Vercel 서버 기능. "AI로 일정 채우기" 버튼이 부름. Claude Haiku 5.5(`PLAN_MODEL`로 바꿀 수 있음)에 JSON 스키마로 일정을 받음. 키(`ANTHROPIC_API_KEY`, Vercel 환경변수)가 없거나 실패하면 화면이 무료 `ruleDays`로 대신 채움. 다른 사이트에서 온 요청(origin)은 막고 최대 14일
-- `design.js`, `design-ui.js`: 디자인 설정 패널(JD1. 코드)
-- 저장: localStorage `jtp.plan.v1`(계획), `jtp.design.v1`(디자인)
+- 디자인 설정 메뉴(design.js, design-ui.js)는 2026-12-10 사용자 요청으로 없앰. 섹션 순서는 HTML 순서(지도 → 일정표 → 예산 → 준비물), 줄무늬는 index.html의 `alt` 클래스. 예전에 저장된 `jtp.design.v1`은 app.js가 지움
+- 저장: localStorage `jtp.plan.v1`(계획)
 
 ## 주요 규칙
 - 예산은 **1인 기준**이다. 숙박비는 2인 1실 금액의 절반이고, 마지막 날은 숙박이 없다.
@@ -38,7 +38,7 @@
   - 그래프 강조는 눌렀을 때만 된다(터치로 스크롤할 때는 강조하지 않는다).
 
 ## 테스트와 확인
-- 단위 테스트: `node --test test/*.mjs` (현재 47개 통과)
+- 단위 테스트: `node --test test/*.mjs` (현재 40개 통과)
 - 화면 확인: Playwright로 390px(모바일)과 1280px(PC)에서 콘솔 오류가 없는지, 가로로 넘치지 않는지 본다. 스크립트는 scratchpad에 두고, scratchpad 폴더에서 실행한다.
 - 이 작업 환경에서는 환율 API 접속이 막혀 있다. 테스트할 때는 응답을 가짜로 만들어 쓴다.
 

@@ -1,6 +1,7 @@
 {
 const C = window.JTP_CITIES, L = window.JTP;
 const KEY = 'jtp.plan.v1';
+try { localStorage.removeItem('jtp.design.v1'); } catch (e) { /* 디자인 설정 메뉴를 없애서(2026-12-10) 예전에 저장한 디자인도 지움 */ }
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const COLORS = { flight: '#6b7788', stay: '#23408e', food: '#d93a24', transport: '#1b8a8a', sights: '#d99a1e', shopping: '#8a3d8f' };
