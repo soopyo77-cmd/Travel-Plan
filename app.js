@@ -462,22 +462,35 @@ function go(pg, how) {
   if (MOB.matches && (was !== pg || pg === 'day')) window.scrollTo(0, 0);
   if (pg === 'home' && was !== 'home') { drawMap(true); requestAnimationFrame(() => setVB(vb)); } // 숨겨졌던 지도 크기 다시 맞춤
 }
-/* Day 페이지: 일정표를 옆으로 밀어 하루씩 (scroll-snap). 멈춘 카드가 그날이 됨 */
+/* 일정표를 옆으로 밀어 하루씩 (scroll-snap). 멈춘 카드가 그날이 됨. 휴대폰은 Day 페이지에서, PC는 늘 */
+const swipeMode = () => MOB.matches ? page === 'day' : true;
+function dayLeft(di) { const box = $('days'), card = box.querySelector(`.day[data-day="${di}"]`), first = box.querySelector('.day'); return card ? card.offsetLeft - first.offsetLeft : null; }
 function snapDays() {
-  if (page !== 'day' || !MOB.matches) return;
-  const box = $('days'), card = box.querySelector(`.day[data-day="${activeDay}"]`), first = box.querySelector('.day');
-  if (card) box.scrollLeft = card.offsetLeft - first.offsetLeft;
+  if (!swipeMode()) return;
+  const x = dayLeft(activeDay); if (x !== null) $('days').scrollLeft = x;
 }
+function drawDnav() {
+  const n = plan.days.length, c = plan.cities[activeDay];
+  $('dnav').innerHTML = `<button class="dnb" data-dn="-1" aria-label="이전 Day"${activeDay ? '' : ' disabled'}>‹</button>
+    <span class="dnt"><b>Day ${activeDay + 1}</b> / ${n}<small>${c ? C[c].name : '도시 미정'}</small></span>
+    <button class="dnb" data-dn="1" aria-label="다음 Day"${activeDay < n - 1 ? '' : ' disabled'}>›</button>`;
+}
+$('dnav').addEventListener('click', e => {
+  const b = e.target.closest('[data-dn]'); if (!b) return;
+  const di = Math.max(0, Math.min(plan.days.length - 1, activeDay + +b.dataset.dn)), x = dayLeft(di);
+  if (x !== null) $('days').scrollTo({ left: x, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
+});
 function swipeTo(di) {
   activeDay = di; const c = plan.cities[di];
   if (c) { sel = c; selPref = C[c].pref; }
   $('days').querySelectorAll('.day').forEach(d => d.classList.toggle('active', +d.dataset.day === di));
-  drawPanel(); drawPgbar(); drawTabs();
-  history.replaceState({ pg: 'day', d: di }, '');
+  drawPanel(); drawTabs();
+  if (MOB.matches) history.replaceState({ pg: 'day', d: di }, '');
+  else { glideUntil = performance.now() + 700; drawMap(true); } // PC: 왼쪽 지도도 그날 도시로
 }
 let swT;
 $('days').addEventListener('scroll', () => {
-  if (page !== 'day' || !MOB.matches) return;
+  if (!swipeMode()) return;
   clearTimeout(swT);
   swT = setTimeout(() => {
     const box = $('days'), x0 = box.getBoundingClientRect().left + parseFloat(getComputedStyle(box).paddingLeft);
@@ -490,6 +503,7 @@ function openDay(di) { selectDay(di, true); go('day', page === 'home' ? 'push' :
 function openPage(pg) { go(pg, page === 'home' ? 'push' : 'replace'); }
 function goHome() { if (page === 'home') return; if (history.state && history.state.pg && history.state.pg !== 'home') history.back(); else go('home', 'replace'); }
 function drawPgbar() {
+  drawDnav();
   const bar = $('pgbar'); if (!bar) return;
   if (page === 'home') { bar.innerHTML = ''; return; }
   const c = page === 'day' ? plan.cities[activeDay] : sel;
@@ -518,7 +532,7 @@ addEventListener('popstate', e => {
   if (st.pg === 'day' && plan.days[st.d]) selectDay(st.d, true);
   go(st.pg || 'home', 'none');
 });
-MOB.addEventListener('change', () => { drawCard(); if (!MOB.matches) window.scrollTo(0, 0); });
+MOB.addEventListener('change', () => { drawCard(); if (!MOB.matches) window.scrollTo(0, 0); requestAnimationFrame(snapDays); });
 function selectDay(di, quiet) {
   activeDay = di; const c = plan.cities[di];
   if (c) { sel = c; selPref = C[c].pref; glideUntil = performance.now() + 700; }

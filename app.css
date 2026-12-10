@@ -386,3 +386,17 @@ input[type=number]{-moz-appearance:textfield;appearance:textfield}
   .pgbtn b::after{content:" →";color:var(--mut)}
   .pgbtn span{font-size:calc(13px*var(--fz));color:var(--mut);font-variant-numeric:tabular-nums}
 }
+/* PC(1024px 이상): 일정표도 하루씩 옆으로 넘기기 (트랙패드 스와이프, ‹ › 버튼) */
+.dnav{display:none}
+@media(min-width:1024px){
+  .dnav{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 0 8px}
+  .dnt{font-size:calc(14px*var(--fz));color:var(--mut);font-variant-numeric:tabular-nums}
+  .dnt b{font-size:calc(18px*var(--fz));color:var(--ink);font-weight:800}
+  .dnt small{margin-left:8px;font-size:calc(14px*var(--fz));font-weight:600}
+  .dnb{font:inherit;font-size:24px;line-height:1;width:44px;height:40px;border:1px solid var(--line);border-radius:calc(10px*var(--rad));background:var(--bg);color:var(--ink);cursor:pointer}
+  .dnb:hover:not(:disabled){border-color:var(--ind)}.dnb:disabled{opacity:.3;cursor:default}
+  .days{display:flex;align-items:flex-start;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none;padding:2px 0 4px}
+  .days::-webkit-scrollbar{display:none}
+  .days .day{flex:0 0 calc(100% - 40px);scroll-snap-align:start;scroll-snap-stop:always}
+  #add-day{display:none}
+}
