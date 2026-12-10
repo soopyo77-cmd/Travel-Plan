@@ -88,3 +88,27 @@ test('syncStays without a start date uses the nights in the plan', () => {
   const p = L.syncStays(L.normalizePlan({ cities: ['tokyo', 'tokyo', 'tokyo'], stayPick: { tokyo: { name: 'T', yen: 9000 } } }, C));
   assert.deepEqual(p.days.map(d => d.map(x => x.time + ' ' + x.title)), [['15:00 체크인 · T'], [], ['11:00 체크아웃 · T']]);
 });
+
+test('pickDays uses only the picked places, spreads them and keeps check-in hours free', () => {
+  const want = [...S.osaka.slice(0, 4).map(x => ({ c: 'osaka', k: 'sight', n: x.name })), { c: 'osaka', k: 'eat', n: C.osaka.eats[0].name },
+    { c: 'kyoto', k: 'sight', n: S.kyoto[0].name }, { c: 'tokyo', k: 'eat', n: C.tokyo.eats[0].name }];
+  const { days, left } = A.pickDays({ cities: ['osaka', 'osaka', 'kyoto'] }, C, S, want, [['14:00', '16:00'], [], []]);
+  const titles = days.flat().map(x => x.title);
+  const allowed = [...S.osaka, ...S.kyoto, ...C.osaka.eats];
+  // 도착·이동·귀국이 아닌 항목은 모두 고른 곳
+  titles.filter(t => !/도착|이동|귀국/.test(t)).forEach(t => assert.ok(want.some(w => t.includes(w.n)), t));
+  assert.ok(allowed.length);
+  // 체크인 시간(14·16시)은 비워 둠
+  assert.ok(!days[0].some(x => x.time === '14:00' || x.time === '16:00'));
+  // 오사카 관광지 4곳이 모두 들어가고 이틀에 나뉨
+  assert.equal(S.osaka.slice(0, 4).filter(s => titles.some(t => t.includes(s.name))).length, 4);
+  assert.ok(days[1].some(x => S.osaka.some(s => x.title.includes(s.name))));
+  // 일정에 없는 도시(도쿄)는 남김
+  assert.deepEqual(left.map(w => w.c), ['tokyo']);
+});
+
+test('buildPrompt restricts AI to picked places and fixed check-in times', () => {
+  const txt = handler.buildPrompt(['osaka'], '', '', [{ c: 'osaka', k: 'eat', n: '타코야키' }], [[{ time: '15:00', title: '체크인 · 오사카 숙소' }]]);
+  assert.match(txt, /고른 곳: 이것만 넣기/);
+  assert.match(txt, /15:00 체크인/);
+});

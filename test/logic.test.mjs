@@ -161,3 +161,16 @@ test('food, transport and sights come only from schedule prices; shopping stays 
   assert.equal(L.itemCat('니시키시장 꼬치·간식 · 니시키'), 'food');
   assert.equal(L.itemCat('기온 산책'), 'sights');
 });
+
+test('normalizePlan keeps valid wanted places only (♡ for AI fill)', () => {
+  const p = L.normalizePlan({ cities: ['osaka'], days: [[]], want: [{ c: 'osaka', k: 'eat', n: ' 타코야키 ' }, { c: 'osaka', k: 'eat', n: '타코야키' }, { c: 'nowhere', k: 'eat', n: 'x' }, { c: 'osaka', k: 'stay', n: 'x' }, null] }, { osaka: {} });
+  assert.deepEqual(p.want, [{ c: 'osaka', k: 'eat', n: '타코야키' }]);
+});
+
+test('syncStays does not add a second check-in when one was added by hand', () => {
+  const C = { osaka: { name: '오사카' } };
+  const p = L.normalizePlan({ cities: ['osaka', 'osaka'], days: [[{ id: 'a', time: '14:00', title: '체크인 · 내 호텔', note: '', yen: 0, qty: 1 }], []] }, C);
+  const s = L.syncStays(p, C);
+  assert.equal(s.days[0].filter(x => x.title.startsWith('체크인')).length, 1);
+  assert.equal(s.days[1].filter(x => x.title.startsWith('체크아웃')).length, 1);
+});

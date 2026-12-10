@@ -33,6 +33,75 @@
     });
   }
 
+  /* 고른 곳(♡)으로만 일정 짜기 (무료, 키 없음)
+     want: [{c, k:'eat'|'sight', n}] · busy: Day별 이미 정해진 시간(체크인·체크아웃 "HH:MM" 배열)
+     같은 동네 관광지를 같은 날로 묶고, 점심·저녁은 그날 관광지와 같은 동네 음식을 먼저 고름. 고르지 않은 곳은 넣지 않음 */
+  function pickDays(plan, C, S, want, busy) {
+    const cities = (plan && plan.cities) || [], n = cities.length;
+    const out = cities.map(() => []), left = [];
+    const hourOf = t => +String(t || '').slice(0, 2);
+    const taken = cities.map((_, d) => new Set(((busy && busy[d]) || []).map(hourOf)));
+    const put = (d, h, x) => { taken[d].add(h); out[d].push(x); };
+    const freeAt = (d, hs) => hs.find(h => !taken[d].has(h));
+    const hh = h => String(h).padStart(2, '0') + ':00';
+    // Day 뼈대: 도착·이동·귀국 + 관광·식사 자리
+    const frame = cities.map((city, d) => {
+      if (!city || !C[city]) return null;
+      const prev = d > 0 ? cities[d - 1] : null, first = d === 0, last = n > 1 && d === n - 1, moved = !first && prev && prev !== city && C[prev];
+      if (last) { put(d, 15, it('15:00', '공항으로 이동 · 귀국')); return { sight: [10], lunch: [12], dinner: [] }; }
+      if (first) { put(d, 11, it('11:00', `${C[city].name} 도착 · 숙소에 짐 맡기기`)); return { sight: [16, 14], lunch: [13], dinner: [19] }; }
+      if (moved) { // 아침 체크아웃이 있으면 그 뒤에 이동
+        const co = [...taken[d]].filter(h => h < 13).sort((x, y) => x - y)[0], mh = co !== undefined && co >= 10 ? co + 1 : 10;
+        put(d, mh, it(hh(mh), `${C[prev].name} → ${C[city].name} 이동`)); return { sight: [16, 14], lunch: [mh + 2 > 12 ? mh + 2 : 12], dinner: [19] }; }
+      return { sight: [10, 14, 16], lunch: [12], dinner: [19] };
+    });
+    const byCity = {};
+    for (const w of want || []) {
+      const list = w.k === 'eat' ? (C[w.c] && C[w.c].eats) || [] : (S && S[w.c]) || [];
+      const x = list.find(v => v.name === w.n);
+      if (!x) continue;
+      if (!cities.includes(w.c)) { left.push(w); continue; }
+      (byCity[w.c] = byCity[w.c] || { eat: [], sight: [] })[w.k].push(x);
+    }
+    for (const [city, g] of Object.entries(byCity)) {
+      const ds = cities.map((c, d) => (c === city && frame[d] ? d : -1)).filter(d => d >= 0);
+      // 관광지: 동네끼리 붙여 순서대로 Day 자리에 채움
+      const sights = [...g.sight].sort((a, b) => String(a.area).localeCompare(String(b.area), 'ko'));
+      const areas = ds.map(() => new Set());
+      let si = 0;
+      const per = Math.ceil(sights.length / Math.max(1, ds.length)); // 하루에 몰리지 않게 고르게 나눔
+      for (const d of ds) { let cnt = 0; for (const h of frame[d].sight) {
+        if (si >= sights.length || cnt >= per) break;
+        if (taken[d].has(h)) continue;
+        const s = sights[si++]; areas[ds.indexOf(d)].add(s.area); cnt++;
+        put(d, h, it(hh(h), label(s), s.yen));
+      } }
+      // 남은 관광지: 빈 시간에
+      for (; si < sights.length; si++) {
+        const s = sights[si]; const d = ds.find(x => freeAt(x, [11, 15, 17, 9])); if (d === undefined) { left.push({ c: city, k: 'sight', n: s.name }); continue; }
+        const h = freeAt(d, [11, 15, 17, 9]); areas[ds.indexOf(d)].add(s.area); put(d, h, it(hh(h), label(s), s.yen));
+      }
+      // 음식: 그날 관광지 동네와 같은 곳을 먼저, 저녁엔 카페·디저트는 피함
+      const eats = [...g.eat];
+      const slots = [];
+      ds.forEach((d, k) => { frame[d].lunch.forEach(h => slots.push({ d, h, what: '점심', k })); frame[d].dinner.forEach(h => slots.push({ d, h, what: '저녁', k })); });
+      for (const sl of slots) {
+        if (!eats.length) break;
+        if (taken[sl.d].has(sl.h)) continue;
+        let j = eats.findIndex(e => areas[sl.k].has(e.area) && !(sl.what === '저녁' && LIGHT.test(e.kind)));
+        if (j < 0) j = eats.findIndex(e => !(sl.what === '저녁' && LIGHT.test(e.kind)));
+        if (j < 0) j = 0;
+        const e = eats.splice(j, 1)[0];
+        put(sl.d, sl.h, it(hh(sl.h), `${sl.what} ${label(e)}`, e.yen));
+      }
+      for (const e of eats) { // 남은 음식: 간식·카페 시간에
+        const d = ds.find(x => freeAt(x, [15, 17, 21, 9])); if (d === undefined) { left.push({ c: city, k: 'eat', n: e.name }); continue; }
+        const h = freeAt(d, [15, 17, 21, 9]); put(d, h, it(hh(h), label(e), e.yen));
+      }
+    }
+    return { days: out.map(d => d.sort((a, b) => a.time.localeCompare(b.time))), left };
+  }
+
   /* AI 응답 → [[{time,title,yen}], ...] 길이 n. 이상한 값은 버림 */
   function cleanDays(raw, n) {
     const days = raw && Array.isArray(raw.days) ? raw.days : [];
@@ -49,6 +118,6 @@
     return out;
   }
 
-  const api = { ruleDays, cleanDays };
+  const api = { ruleDays, pickDays, cleanDays };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.JTP_AUTO = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

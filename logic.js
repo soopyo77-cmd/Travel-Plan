@@ -44,6 +44,15 @@
     p.stayTime = {};
     const stt = r.stayTime && typeof r.stayTime === 'object' ? r.stayTime : {};
     for (const [c, v] of Object.entries(stt)) if (ok(c) && v && (hm(v.ci) || hm(v.co))) p.stayTime[c] = { ci: hm(v.ci), co: hm(v.co) };
+    // AI 채우기에 쓸 "가고 싶은 곳"(대표음식·관광지에서 ♡로 고른 것): [{c: 도시, k: 'eat'|'sight', n: 이름}]
+    p.want = [];
+    const seenW = new Set();
+    for (const w of arr(r.want)) {
+      if (!w || !ok(w.c) || (w.k !== 'eat' && w.k !== 'sight') || typeof w.n !== 'string' || !w.n.trim()) continue;
+      const k = w.c + '|' + w.k + '|' + w.n.trim().slice(0, 60);
+      if (seenW.has(k) || p.want.length >= 80) continue;
+      seenW.add(k); p.want.push({ c: w.c, k: w.k, n: w.n.trim().slice(0, 60) });
+    }
     // 날짜별 도시. 예전 형식(stops: 도시·박수)은 날짜별로 풀어서 받음
     let dc = arr(r.cities).map(c => (ok(c) ? c : null));
     if (!Array.isArray(r.cities) && Array.isArray(r.stops)) {
@@ -193,7 +202,8 @@
       let a = -1, b = -1;
       if (sd && sd.inPlan && isYmd(plan.startDate)) { a = dayDiff(plan.startDate, sd.checkIn); b = dayDiff(plan.startDate, sd.checkOut); }
       else { a = nights.indexOf(city); if (a < 0) continue; b = a; while (b + 1 < nights.length && nights[b + 1] === city) b++; b++; }
-      const add = (di, time, kind, word) => { if (di >= 0 && di < n) days[di].push({ id: uid(), time, title: `${word} · ${h.name}`, note: STAY + kind + ':' + city, yen: 0, qty: 1 }); };
+      const add = (di, time, kind, word) => { if (di >= 0 && di < n && !days[di].some(x => x.title.startsWith(word) && !/[가-힣A-Za-z0-9]/.test(x.title.charAt(word.length)))) days[di].push( // 직접 넣은 체크인이 있으면 겹쳐 넣지 않음
+        { id: uid(), time, title: `${word} · ${h.name}`, note: STAY + kind + ':' + city, yen: 0, qty: 1 }); };
       add(a, h.ci || CI, 'in', '체크인'); add(b, h.co || CO, 'out', '체크아웃');
     }
     return { ...plan, days: days.map(sortDay) };
