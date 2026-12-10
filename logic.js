@@ -197,6 +197,14 @@
         { id: uid(), time, title: `${word} · ${h.name}`, note: STAY + kind + ':' + city, yen: 0, qty: 1 }); };
       add(a, h.ci || CI, 'in', '체크인'); add(b, h.co || CO, 'out', '체크아웃');
     }
+    // 공항 ↔ 시내 이동(2026-12-10 사용자 요청): 첫날 공항 → 시내, 마지막 날 시내 → 공항. 비행 시간이 유동적이라 시간은 비워 두고 노선만 고정.
+    // 그날 직접 쓴 '공항' 항목이 있으면 넣지 않음
+    const air = id => names && names[id] && names[id].air;
+    const own = di => days[di].some(x => /공항/.test(x.title) && !String(x.note || '').startsWith(STAY));
+    const c0 = plan.cities[0] || plan.cities.find(Boolean), a0 = air(c0);
+    if (n && a0 && !own(0)) days[0].push({ id: uid(), time: '', title: `${a0.ap} → ${a0.to} (${a0.way} 약 ${a0.min}분)`, note: STAY + 'air:in:' + c0, yen: a0.yen, qty: 1 });
+    const cl = plan.cities[n - 1] || plan.cities[n - 2], al = air(cl);
+    if (n > 1 && al && !own(n - 1)) days[n - 1].push({ id: uid(), time: '', title: `${al.to} → ${al.ap} (${al.way} 약 ${al.min}분)`, note: STAY + 'air:out:' + cl, yen: al.yen, qty: 1 });
     return { ...plan, days: days.map(sortDay) };
   }
 

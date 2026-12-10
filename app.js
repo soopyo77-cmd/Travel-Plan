@@ -971,7 +971,7 @@ $('aiplan').addEventListener('submit', async e => {
   const filled = days || (want.length ? window.JTP_AUTO.pickDays({ ...base, cities }, C, window.JTP_SIGHTS, want, fixed.map(d => d.map(x => x.time)), { frame: false }).days
     : window.JTP_AUTO.ruleDays({ ...base, cities }, C, window.JTP_SIGHTS));
   const p = base;
-  p.days = p.days.map((_, di) => L.sortDay([...(fixedItems[di] || []), ...(filled[di] || []).filter(x => !isStay(x)).map(x => ({ id: L.uid(), time: x.time, title: x.title, note: '', yen: x.yen || 0, qty: 1 }))]));
+  p.days = p.days.map((_, di) => L.sortDay([...(fixedItems[di] || []), ...(filled[di] || []).filter(x => !isStay(x) && !(/공항|도착 ·/.test(x.title) && (fixedItems[di] || []).some(y => /공항/.test(y.title)))).map(x => ({ id: L.uid(), time: x.time, title: x.title, note: '', yen: x.yen || 0, qty: 1 }))]));
   btn.disabled = false; btn.textContent = label;
   commitStay(p);
   const how = want.length ? `고른 ${want.length}곳으로 ` : '';
@@ -1005,6 +1005,7 @@ $('sh-reset').addEventListener('click', async () => {
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('dialog').hidden) $('d-no').click(); });
 
 plan = load();
+if (!isSample && plan.cities.some(Boolean) && !plan.days.some(d => d.some(x => String(x.note || '').startsWith('stay:air:')))) plan = L.syncStays(plan, C); // 공항 이동(2026-12-10)이 생기기 전에 저장한 계획에도 한 번 넣어 줌
 history.replaceState({ pg: 'home', d: 0 }, '');
 if (plan.cities[0]) { sel = plan.cities[0]; selPref = C[sel].pref; }
 render();

@@ -71,17 +71,35 @@ test('stayDate overrides check-in/out dates and syncStays puts hotel times into 
   assert.equal(L.stayDates(p, 'osaka').custom, true);
   p.days[2].push({ id: 'old', time: '15:00', title: '체크인 · 예전', note: 'stay:in:kyoto', yen: 0, qty: 1 });
   p = L.syncStays(p, C);
-  // 호텔을 안 고른 오사카도 "오사카 숙소"로 들어감
-  assert.deepEqual(p.days.map(d => d.map(x => x.time + ' ' + x.title)), [['15:00 체크인 · 오사카 숙소'], [], ['11:00 체크아웃 · 오사카 숙소', '16:00 체크인 · K호텔'], [], ['11:00 체크아웃 · K호텔']]);
+  // 호텔을 안 고른 오사카도 "오사카 숙소"로 들어감 (공항 이동은 아래 따로 확인)
+  assert.deepEqual(p.days.map(d => d.filter(x => !x.note.startsWith('stay:air:')).map(x => x.time + ' ' + x.title)), [['15:00 체크인 · 오사카 숙소'], [], ['11:00 체크아웃 · 오사카 숙소', '16:00 체크인 · K호텔'], [], ['11:00 체크아웃 · K호텔']]);
   p.stayDate.kyoto = { in: '2027-01-23', out: '2027-01-24' };
   p = L.syncStays(p, C);
-  assert.deepEqual(p.days.map(d => d.length), [1, 0, 1, 1, 1]);
+  assert.deepEqual(p.days.map(d => d.length), [2, 0, 1, 1, 2]);
 });
 
 test('stayTime sets check-in/out times without picking a hotel', () => {
   const p = L.syncStays(L.normalizePlan({ cities: ['tokyo', 'tokyo', 'kyoto'], stayTime: { tokyo: { ci: '14:00', co: 'x' }, nope: { ci: '10:00' } } }, C), C);
   assert.deepEqual(Object.keys(p.stayTime), ['tokyo']);
-  assert.deepEqual(p.days.map(d => d.map(x => x.time + ' ' + x.title)), [['14:00 체크인 · 도쿄 숙소'], [], ['11:00 체크아웃 · 도쿄 숙소']]);
+  assert.deepEqual(p.days.map(d => d.filter(x => !x.note.startsWith('stay:air:')).map(x => x.time + ' ' + x.title)), [['14:00 체크인 · 도쿄 숙소'], [], ['11:00 체크아웃 · 도쿄 숙소']]);
+});
+
+test('syncStays adds airport ↔ city routes on the first and last day, without a time', () => {
+  let p = L.syncStays(L.normalizePlan({ cities: ['osaka', 'osaka', 'kyoto'] }, C), C);
+  const air = p.days.map(d => d.filter(x => x.note.startsWith('stay:air:')).map(x => [x.time, x.title, x.yen]));
+  assert.deepEqual(air, [[['', `간사이공항 → 난바 (난카이 라피트 약 38분)`, 1450]], [], [['', '교토역 → 간사이공항 (JR 하루카 약 80분)', 3640]]]);
+  // 교통비로 계산됨
+  assert.equal(L.itemCat(air[0][0][1], C.osaka), 'transport');
+  // 다시 맞춰도 하나씩만
+  p = L.syncStays(p, C);
+  assert.deepEqual(p.days.map(d => d.filter(x => x.note.startsWith('stay:air:')).length), [1, 0, 1]);
+  // 그날 직접 쓴 공항 항목이 있으면 넣지 않음
+  p.days[0].push({ id: 'me', time: '10:00', title: '간사이공항 도착 · 리무진버스', note: '', yen: 0, qty: 1 });
+  p = L.syncStays(p, C);
+  assert.deepEqual(p.days[0].filter(x => /공항/.test(x.title)).map(x => x.id), ['me']);
+  // 하루짜리 일정은 도착만
+  const one = L.syncStays(L.normalizePlan({ cities: ['fukuoka'] }, C), C);
+  assert.deepEqual(one.days[0].map(x => x.title), ['후쿠오카공항 → 하카타역 (지하철 공항선 약 5분)']);
 });
 
 test('syncStays without a start date uses the nights in the plan', () => {
