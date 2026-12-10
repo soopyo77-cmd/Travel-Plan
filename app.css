@@ -658,3 +658,12 @@ h1,h2,h3,.btn,.nextbtn{text-wrap:balance}
   #chk-add :is(select,input,.btn){min-height:36px;height:36px;padding:0 10px;font-size:16px;border-radius:10px}
   #chk-add select{flex:0 0 auto;width:auto;max-width:84px}
 }
+/* 준비물 체크박스 직접 그림(2026-12-10 사용자 요청: 휴대폰에서 이상하게 보임). 기본 입력칸 스타일(여백·둥근 모서리·배경)이 아이폰 체크박스를 찌그러뜨려서 모양을 통일 */
+#checklist .citem input[type=checkbox]{-webkit-appearance:none;appearance:none;flex:none;box-sizing:border-box;width:20px;height:20px;min-width:20px;min-height:0;margin:0;padding:0;border:1.8px solid color-mix(in srgb,var(--ink) 28%,transparent);border-radius:6px;background:var(--card,#fff);box-shadow:none;display:grid;place-content:center;cursor:pointer;transition:background .15s,border-color .15s}
+#checklist .citem input[type=checkbox]::after{content:"";width:5px;height:10px;border:solid #fff;border-width:0 2.4px 2.4px 0;transform:translateY(-1px) rotate(45deg) scale(0);transition:transform .18s var(--spring,ease)}
+#checklist .citem input[type=checkbox]:checked{background:var(--acc);border-color:var(--acc)}
+#checklist .citem input[type=checkbox]:checked::after{transform:translateY(-1px) rotate(45deg) scale(1)}
+#checklist .citem input[type=checkbox]:hover{background:var(--card,#fff)}#checklist .citem input[type=checkbox]:checked:hover{background:var(--acc)}
+#checklist .citem input[type=checkbox]:focus{box-shadow:none}#checklist .citem input[type=checkbox]:focus-visible{outline:3px solid color-mix(in srgb,var(--acc) 40%,transparent);outline-offset:2px}
+@media(max-width:600px){#checklist .citem input[type=checkbox]{width:20px;height:20px}}
+@media(max-width:600px){#checklist .citem{padding-right:22px}}
