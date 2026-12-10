@@ -299,13 +299,10 @@ function stayBox(id) {
 }
 /* 고른 호텔 체크인·체크아웃을 일정표에 다시 넣고 저장 */
 const commitStay = p => commit(L.syncStays(L.normalizePlan(p, C), C));
-/* ♡ 가고 싶은 곳: AI 채우기가 이것만으로 동선·시간을 짬 */
-const isWant = (city, k, n) => plan.want.some(w => w.c === city && w.k === k && w.n === n);
-const wantBtn = (k, n, i) => { const on = isWant(sel, k, n);
-  return `<button class="ib wantb${on ? ' on' : ''}" data-act="want" data-k="${k}" data-i="${i}" aria-pressed="${on}" aria-label="${esc(n)} ${on ? '고른 곳에서 빼기' : 'AI 채우기에 쓸 곳으로 고르기'}">${on ? '♥' : '♡'}</button>`; };
+/* AI 채우기 안내: 일정표에 +로 넣은 대표음식·관광지 개수 */
 function drawAiNote() {
-  const inPlan = new Set(plan.cities.filter(Boolean)), n = plan.want.filter(w => inPlan.has(w.c)).length;
-  $('ai-note').textContent = n ? `♥ 고른 ${n}곳으로 동선·시간을 짜요. 숙소 체크인·체크아웃은 그대로예요.` : '대표음식·관광지에서 ♡로 고르면 그곳으로 일정을 짜요.';
+  const n = window.JTP_AUTO.pickedOf(plan, C, window.JTP_SIGHTS).want.length;
+  $('ai-note').textContent = n ? `고른 ${n}곳으로 동선·시간을 짜요. 숙소 체크인·체크아웃은 그대로예요.` : '대표음식·관광지에서 +로 넣으면 그곳으로 동선·시간을 짜요.';
 }
 function drawPanel() {
   drawCard();
@@ -327,7 +324,7 @@ function drawPanel() {
     <h3 class="hrow">대표음식 <a class="ext" href="${gmap(c.name + ' 맛집')}" target="_blank" rel="noopener">구글지도에서 맛집 찾기 ↗</a></h3>
     <ul class="list">${c.eats.slice(0, 5).map((e, i) => `<li><div><a class="nm" href="${gmap(e.name + ' ' + e.area + ' ' + c.ja)}" target="_blank" rel="noopener">${esc(e.name)} ↗</a><div class="k">${esc(e.area)} · ${esc(e.kind)}</div></div>
       <span class="p">${won(e.yen)}<small>1인</small></span>
-      ${wantBtn('eat', e.name, i)}<button class="ib" data-act="eat" data-i="${i}" aria-label="${esc(e.name)} 일정에 추가">+</button></li>`).join('')}</ul></section>
+      <button class="ib" data-act="eat" data-i="${i}" aria-label="${esc(e.name)} 일정에 추가">+</button></li>`).join('')}</ul></section>
     <section class="col" data-col="stay">
     <h3 class="hrow">숙소 <select class="sortb" id="stay-sort" aria-label="숙소 정렬">${Object.entries(SORTS).map(([k, t]) => `<option value="${k}"${k === staySort ? ' selected' : ''}>${t}</option>`).join('')}</select></h3>
     <p class="note src2">여기어때 평점 · ${window.JTP_HOTELS_AT} 기준 · <a href="${gmap(c.name + ' 호텔')}" target="_blank" rel="noopener">구글지도 ↗</a></p>
@@ -340,8 +337,8 @@ function drawPanel() {
     <h3 class="hrow">관광지 <a class="ext" href="${gmap(c.name + ' 관광지')}" target="_blank" rel="noopener">구글지도에서 더 찾기 ↗</a></h3>
     <ul class="list">${(window.JTP_SIGHTS[sel] || []).map((t, i) => `<li><div><a class="nm" href="${gmap(t.name + ' ' + c.ja)}" target="_blank" rel="noopener">${esc(t.name)} ↗</a><div class="k">${esc(t.area)} · ${esc(t.kind)}</div></div>
       <span class="p">${t.yen ? won(t.yen) : '<b class="free">무료</b>'}<small>입장료</small></span>
-      ${wantBtn('sight', t.name, i)}<button class="ib" data-act="sight" data-i="${i}" aria-label="${esc(t.name)} 일정에 추가">+</button></li>`).join('')}</ul></section></div>
-    <p class="note">♡ 는 AI 채우기에 쓸 곳 고르기, + 는 바로 추가예요. 금액은 대략이에요.</p>`;
+      <button class="ib" data-act="sight" data-i="${i}" aria-label="${esc(t.name)} 일정에 추가">+</button></li>`).join('')}</ul></section></div>
+    <p class="note">+ 는 일정에 추가, 이름은 지도·예약 링크예요. 금액은 대략이에요.</p>`;
   drawAiNote();
 }
 
@@ -745,16 +742,6 @@ $('city-panel').addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   if (b.dataset.act === 'go-city') { pickCity(b.dataset.city); return; }
   const c = C[sel], i = +b.dataset.i;
-  if (b.dataset.act === 'want') { // 다시 그리지 않고 버튼만 바꿈(리스트 효과가 다시 안 나게)
-    const k = b.dataset.k, nm = k === 'eat' ? c.eats[i].name : window.JTP_SIGHTS[sel][i].name, on = !isWant(sel, k, nm);
-    plan = L.normalizePlan({ ...plan, want: on ? [...plan.want, { c: sel, k, n: nm }] : plan.want.filter(w => !(w.c === sel && w.k === k && w.n === nm)) }, C);
-    isSample = false; save();
-    b.classList.toggle('on', on); b.textContent = on ? '♥' : '♡'; b.setAttribute('aria-pressed', on);
-    b.setAttribute('aria-label', `${nm} ${on ? '고른 곳에서 빼기' : 'AI 채우기에 쓸 곳으로 고르기'}`);
-    drawAiNote();
-    if (on && !plan.cities.includes(sel)) toast(`${C[sel].name}이(가) 일정에 없어요. Day 도시로 정하면 쓰여요`);
-    return;
-  }
   if (b.dataset.act === 'eat') addItemForCity(sel, `${c.eats[i].name} · ${c.eats[i].area}`, c.eats[i].yen);
   if (b.dataset.act === 'sight') { const t = window.JTP_SIGHTS[sel][i]; addItemForCity(sel, t.name, t.yen); }
   if (b.dataset.act === 'pick' || b.dataset.act === 'unpick') {
@@ -945,21 +932,25 @@ $('checklist').addEventListener('click', e => {
 });
 $('chk-add').addEventListener('submit', e => { e.preventDefault(); const t = $('chk-text').value.trim(); if (!t) return; const p = clone(); p.checklist.push({ id: L.uid(), group: $('chk-group').value, text: t, done: false }); commit(p); $('chk-text').value = ''; $('chk-text').focus(); });
 
-/* AI로 일정 채우기: ♡로 고른 곳이 있으면 그것만으로 동선·시간을 짬(없으면 도시 정보로 추천).
-   숙소 체크인·체크아웃(note stay:)은 지우지 않고 그 시간은 비워 둠. /api/plan(Claude) → 안 되면 무료(autoplan.js) */
+/* AI로 일정 채우기: 일정표에 +로 넣은 대표음식·관광지(고른 곳)만으로 날짜·시간을 다시 짬(같은 동네끼리, 하루에 몰리지 않게).
+   고른 곳이 없으면 도시 정보로 추천. 숙소 체크인·체크아웃과 직접 쓴 항목은 그대로 두고 그 시간은 비워 둠.
+   /api/plan(Claude) → 안 되면 무료(autoplan.js pickDays / ruleDays) */
 $('aiplan').addEventListener('submit', async e => {
   e.preventDefault();
   const btn = $('ai-go');
   if (btn.disabled) return;
   if (!plan.cities.some(Boolean)) { toast('먼저 Day별 도시를 골라 주세요'); return; }
-  const isStay = x => String(x.note || '').startsWith('stay:') || /^(체크인|체크아웃)(\s|·|$)/.test(x.title); // 숙소 항목(자동·직접 넣은 것 모두)
   const cities = plan.cities.map(c => c || plan.cities.find(Boolean));
-  const want = plan.want.filter(w => cities.includes(w.c));
-  const count = plan.days.reduce((a, d) => a + d.filter(x => !isStay(x)).length, 0);
-  if (count && !(await ask(`숙소 체크인·체크아웃은 그대로 두고, 나머지 일정 ${count}개를 ${want.length ? `고른 ${want.length}곳으로` : '새로'} 채울까요?`))) return;
+  const base = L.syncStays(L.normalizePlan(clone(), C), C); // 숙소 체크인·체크아웃을 먼저 맞춰 둠
+  const { want, keep } = window.JTP_AUTO.pickedOf({ ...base, cities }, C, window.JTP_SIGHTS);
+  if (!want.length) {
+    const count = keep.reduce((a, d) => a + d.filter(x => !String(x.note || '').startsWith('stay:') && !/^(체크인|체크아웃)/.test(x.title)).length, 0);
+    if (count && !(await ask(`고른 곳이 없어 도시 정보로 새로 채워요. 숙소 체크인·체크아웃 말고 지금 일정 ${count}개는 지워져요. 진행할까요?`))) return;
+  }
   const label = btn.textContent; btn.disabled = true; btn.textContent = '일정 짜는 중…';
-  const base = L.syncStays(L.normalizePlan(clone(), C), C); // 숙소 체크인·체크아웃을 먼저 맞춰 두고 그 시간은 비움
-  const fixed = base.days.map(d => d.filter(isStay).map(x => ({ time: x.time, title: x.title })));
+  const isStay = x => String(x.note || '').startsWith('stay:') || /^(체크인|체크아웃)(\s|·|→|$)/.test(x.title);
+  const fixedItems = want.length ? keep : keep.map(d => d.filter(isStay)); // 고른 곳이 없으면 숙소만 남김
+  const fixed = fixedItems.map(d => d.map(x => ({ time: x.time, title: x.title })));
   let days = null, why = '';
   try {
     const ac = new AbortController(); const t = setTimeout(() => ac.abort(), 55000);
@@ -969,15 +960,14 @@ $('aiplan').addEventListener('submit', async e => {
     if (r.ok && Array.isArray(j.days) && j.days.some(d => d.length)) days = j.days;
     else why = j.error === 'nokey' ? 'AI 키가 아직 등록되지 않아' : 'AI가 응답하지 않아';
   } catch (err) { why = 'AI에 연결하지 못해'; }
+  const filled = days || (want.length ? window.JTP_AUTO.pickDays({ ...base, cities }, C, window.JTP_SIGHTS, want, fixed.map(d => d.map(x => x.time)), { frame: false }).days
+    : window.JTP_AUTO.ruleDays({ ...base, cities }, C, window.JTP_SIGHTS));
   const p = base;
-  const filled = days || (want.length ? window.JTP_AUTO.pickDays({ ...p, cities }, C, window.JTP_SIGHTS, want, fixed.map(d => d.map(x => x.time))).days
-    : window.JTP_AUTO.ruleDays({ ...p, cities }, C, window.JTP_SIGHTS));
-  const noStay = x => !/^(체크인|체크아웃)(\s|·|$)/.test(x.title); // AI가 넣은 체크인·체크아웃은 버림(앱 것을 씀)
-  p.days = p.days.map((d, di) => L.sortDay([...d.filter(isStay), ...(filled[di] || []).filter(noStay).map(x => ({ id: L.uid(), time: x.time, title: x.title, note: '', yen: x.yen || 0, qty: 1 }))]));
+  p.days = p.days.map((_, di) => L.sortDay([...(fixedItems[di] || []), ...(filled[di] || []).filter(x => !isStay(x)).map(x => ({ id: L.uid(), time: x.time, title: x.title, note: '', yen: x.yen || 0, qty: 1 }))]));
   btn.disabled = false; btn.textContent = label;
   commitStay(p);
-  const how = want.length ? `고른 ${want.length}곳으로` : '';
-  toast(days ? `AI가 ${how ? how + ' ' : ''}일정을 채웠어요. 체크인·체크아웃은 그대로예요` : `${why} 무료 방식으로 ${how ? how + ' ' : ''}채웠어요`);
+  const how = want.length ? `고른 ${want.length}곳으로 ` : '';
+  toast(days ? `AI가 ${how}일정을 짰어요. 체크인·체크아웃은 그대로예요` : `${why} 무료 방식으로 ${how}짰어요`);
 });
 
 function summaryText() {

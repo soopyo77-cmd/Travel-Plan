@@ -44,15 +44,6 @@
     p.stayTime = {};
     const stt = r.stayTime && typeof r.stayTime === 'object' ? r.stayTime : {};
     for (const [c, v] of Object.entries(stt)) if (ok(c) && v && (hm(v.ci) || hm(v.co))) p.stayTime[c] = { ci: hm(v.ci), co: hm(v.co) };
-    // AI 채우기에 쓸 "가고 싶은 곳"(대표음식·관광지에서 ♡로 고른 것): [{c: 도시, k: 'eat'|'sight', n: 이름}]
-    p.want = [];
-    const seenW = new Set();
-    for (const w of arr(r.want)) {
-      if (!w || !ok(w.c) || (w.k !== 'eat' && w.k !== 'sight') || typeof w.n !== 'string' || !w.n.trim()) continue;
-      const k = w.c + '|' + w.k + '|' + w.n.trim().slice(0, 60);
-      if (seenW.has(k) || p.want.length >= 80) continue;
-      seenW.add(k); p.want.push({ c: w.c, k: w.k, n: w.n.trim().slice(0, 60) });
-    }
     // 날짜별 도시. 예전 형식(stops: 도시·박수)은 날짜별로 풀어서 받음
     let dc = arr(r.cities).map(c => (ok(c) ? c : null));
     if (!Array.isArray(r.cities) && Array.isArray(r.stops)) {

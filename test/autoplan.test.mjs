@@ -112,3 +112,15 @@ test('buildPrompt restricts AI to picked places and fixed check-in times', () =>
   assert.match(txt, /고른 곳: 이것만 넣기/);
   assert.match(txt, /15:00 체크인/);
 });
+
+test('pickedOf finds places added with + and keeps stays and custom items', () => {
+  const plan = { cities: ['osaka', 'kyoto'], days: [
+    [{ time: '11:00', title: '간사이공항 도착', note: '' }, { time: '12:00', title: `${C.osaka.eats[0].name} · ${C.osaka.eats[0].area}`, note: '' }, { time: '15:00', title: '체크인 · 오사카 숙소', note: 'stay:in:osaka' }],
+    [{ time: '10:00', title: S.kyoto[0].name, note: '' }, { time: '18:00', title: `저녁 ${C.osaka.eats[0].name} · ${C.osaka.eats[0].area}`, note: '' }]] };
+  const { want, keep } = A.pickedOf(plan, C, S);
+  assert.deepEqual(want, [{ c: 'osaka', k: 'eat', n: C.osaka.eats[0].name }, { c: 'kyoto', k: 'sight', n: S.kyoto[0].name }]); // 같은 곳 두 번은 한 번만
+  assert.deepEqual(keep[0].map(x => x.title), ['간사이공항 도착', '체크인 · 오사카 숙소']);
+  const r = A.pickDays(plan, C, S, want, [['11:00', '15:00'], []], { frame: false });
+  assert.ok(!r.days.flat().some(x => /도착|이동|귀국/.test(x.title)));
+  assert.equal(r.days.flat().length, 2);
+});

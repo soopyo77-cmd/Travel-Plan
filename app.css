@@ -578,7 +578,3 @@ input[type=range]{box-shadow:none;background:none}
   .stayd .srow input[type=date],.stayd .srow input[type=date]:focus,.stayd .srow input[type=date]:invalid:focus{color:transparent}
   .stayd .srow input[type=date]::-webkit-datetime-edit,.stayd .srow input[type=date]:focus::-webkit-datetime-edit{color:transparent}
 }
-/* ♡ 가고 싶은 곳 고르기 버튼 */
-.list .ib.wantb{color:var(--mut);font-size:17px;line-height:1}
-.list .ib.wantb.on{color:#f04452;background:color-mix(in srgb,#f04452 12%,var(--bg))}
-.list .ib.wantb.on{animation:tick .3s var(--bounce)}
