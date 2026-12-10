@@ -23,10 +23,11 @@ test('every city lies inside its own prefecture', () => {
 });
 
 test('zoom keeps the anchor point fixed and clamps', () => {
-  const vb = M.zoomAt(M.BASE, 2, 470, 475);
+  const cx = M.BASE.x + M.BASE.w / 2, cy = M.BASE.y + M.BASE.h / 2;
+  const vb = M.zoomAt(M.BASE, 2, cx, cy);
   assert.equal(M.zoomOf(vb), 2);
   // 중앙 고정점은 그대로
-  assert.ok(Math.abs(vb.x + vb.w / 2 - 470) < 1e-9);
+  assert.ok(Math.abs(vb.x + vb.w / 2 - cx) < 1e-9);
   const out = M.zoomAt(M.BASE, 0.5, 100, 100);
   assert.deepEqual(out, M.BASE);
   assert.equal(M.zoomOf(M.zoomAt(M.BASE, 1000, 400, 400)), M.MAX_Z);
