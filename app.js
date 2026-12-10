@@ -502,12 +502,13 @@ function drawPgbar() {
     const on = di === activeDay, cc = plan.cities[di];
     return `<button class="dtab${on ? ' on' : ''}" role="tab" aria-selected="${on}" data-tab="${di}"><b>Day ${di + 1}</b><span>${cc ? C[cc].name : '미정'}</span></button>`;
   }).join('')}<button class="dtab add" data-tab-add aria-label="Day 추가">+</button></div>`;
-  bar.innerHTML = `<div class="pgtop"><button class="pgback" data-back>← 지도</button><b class="pgtitle">${title}</b></div>${tabs}`;
+  bar.innerHTML = `<div class="pgtop"><button class="pgprev" data-prev aria-label="뒤로 가기">‹</button><b class="pgtitle">${title}</b><button class="pgback" data-back>지도</button></div>${tabs}`;
   const a = bar.querySelector('.dtab.on'), box = a && a.parentElement;
   if (a && (a.offsetLeft + a.offsetWidth > box.clientWidth)) box.scrollLeft = a.offsetLeft - 12;
 }
 $('pgbar').addEventListener('click', e => {
   if (e.target.closest('[data-back]')) { goHome(); return; }
+  if (e.target.closest('[data-prev]')) { if (history.state && history.state.n > 0) history.back(); else go('home', 'replace'); return; } // 한 단계 이전 페이지
   if (e.target.closest('[data-tab-add]')) { addDay(); return; }
   const t = e.target.closest('[data-tab]'); if (t) openDay(+t.dataset.tab);
 });

@@ -351,8 +351,9 @@ input[type=number]{-moz-appearance:textfield;appearance:textfield}
   body[data-pg=day] .day{flex:0 0 calc(100% - 22px);scroll-snap-align:start;scroll-snap-stop:always}
   /* 위에 붙는 막대: ← 지도 · 제목 · (Day 페이지) Day 탭 */
   body:not([data-pg=home]) .pgbar{display:block;position:sticky;top:0;z-index:6;background:var(--bg);border-bottom:1px solid var(--line);padding:8px calc(max(5vw,16px)*var(--pad)) 0}
-  .pgtop{display:flex;align-items:center;gap:10px;padding-bottom:8px}
-  .pgback{font:inherit;font-size:calc(14px*var(--fz));font-weight:700;min-height:38px;padding:4px 12px;border:1px solid var(--line);border-radius:calc(10px*var(--rad));background:var(--bg);color:var(--ink);cursor:pointer}
+  .pgtop{display:flex;align-items:center;gap:6px;padding-bottom:8px}
+  .pgprev{flex:none;font:inherit;font-size:24px;line-height:1;width:32px;height:32px;padding:0 0 3px;margin-left:-6px;border:0;border-radius:8px;background:none;color:var(--ink);cursor:pointer}.pgprev:active{background:var(--alt)}
+  .pgback{margin-left:auto;font:inherit;font-size:calc(13px*var(--fz));font-weight:700;min-height:32px;padding:2px 10px;border:1px solid var(--line);border-radius:calc(10px*var(--rad));background:var(--bg);color:var(--ink);cursor:pointer}
   .pgtitle{font-size:calc(20px*var(--fz));font-weight:800;line-height:1.2}
   .pgtitle small{font-size:calc(14px*var(--fz));color:var(--mut);font-weight:600;margin-left:6px}
   .pgbar .pgtabs{position:static;margin:0;padding:0 0 8px;background:none}
