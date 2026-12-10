@@ -573,6 +573,7 @@ function pickPref(iso) {
 const toMap = (cx, cy) => { const pt = svg.createSVGPoint(); pt.x = cx; pt.y = cy; return pt.matrixTransform(svg.getScreenCTM().inverse()); };
 const ptrs = new Map(); let gesture = null, moved = false;
 svg.addEventListener('pointerdown', e => {
+  cancelAnimationFrame(vbAnim); // 확대 움직임 중에 손대면 멈춤
   ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (ptrs.size === 1) { moved = false; gesture = { type: 'pan', x: e.clientX, y: e.clientY, vb: { ...vb }, scale: 1 / svg.getScreenCTM().a }; }
   if (ptrs.size === 2) {
@@ -604,8 +605,9 @@ const endPtr = e => {
 svg.addEventListener('pointerup', endPtr); svg.addEventListener('pointercancel', endPtr);
 svg.addEventListener('click', e => {
   if (moved) { moved = false; return; }
-  const c = e.target.closest('[data-city]'); if (c) { pickCity(c.dataset.city); return; }
-  const g = e.target.closest('[data-pref]'); if (g) pickPref(g.dataset.pref);
+  const c = e.target.closest('[data-city]'), g = e.target.closest('[data-pref]');
+  if (c) pickCity(c.dataset.city); else if (g) pickPref(g.dataset.pref); else return;
+  zoomToPref(selPref, true, 3.5); // 누른 지역으로 부드럽게 확대
 });
 svg.addEventListener('dblclick', e => { e.preventDefault(); const p = toMap(e.clientX, e.clientY); setVB(M.zoomAt(vb, 2, p.x, p.y)); });
 let hintT;
@@ -633,17 +635,32 @@ svg.addEventListener('keydown', e => {
   if (dir && M.zoomOf(vb) > 1.001) { e.preventDefault(); setVB(M.panBy(vb, dir[0], dir[1])); }
 });
 function zoomCenter(f) { setVB(M.zoomAt(vb, f, vb.x + vb.w / 2, vb.y + vb.h / 2)); }
-function zoomToPref(iso) {
+/* 지도 보기 범위를 부드럽게 옮김 (지역을 누르면 그 지역으로 확대) */
+let vbAnim = 0;
+function animateVB(to, ms = 480) {
+  cancelAnimationFrame(vbAnim);
+  if (matchMedia('(prefers-reduced-motion:reduce)').matches) { setVB(to); return; }
+  const from = { ...vb }, t0 = performance.now(), ease = t => 1 - Math.pow(1 - t, 3);
+  const step = now => {
+    const t = Math.min(1, (now - t0) / ms), e = ease(t);
+    setVB({ x: from.x + (to.x - from.x) * e, y: from.y + (to.y - from.y) * e, w: from.w + (to.w - from.w) * e, h: from.h + (to.h - from.h) * e });
+    if (t < 1) vbAnim = requestAnimationFrame(step);
+  };
+  vbAnim = requestAnimationFrame(step);
+}
+/* maxZ: 지도를 눌러 확대할 때는 너무 가깝지 않게(주변 지역이 보이게) */
+function zoomToPref(iso, smooth, maxZ = 6) {
   const g = svg.querySelector(`[data-pref="${iso}"] path`); if (!g) return;
-  const b = g.getBBox(), z = Math.min(6, Math.max(1.5, Math.min(M.BASE.w / (b.width * 2.4), M.BASE.h / (b.height * 2.4))));
-  setVB({ x: b.x + b.width / 2 - M.BASE.w / z / 2, y: b.y + b.height / 2 - M.BASE.h / z / 2, w: M.BASE.w / z, h: M.BASE.h / z });
+  const b = g.getBBox(), z = Math.min(maxZ, Math.max(1.5, Math.min(M.BASE.w / (b.width * 2.4), M.BASE.h / (b.height * 2.4))));
+  const to = M.clampVB({ x: b.x + b.width / 2 - M.BASE.w / z / 2, y: b.y + b.height / 2 - M.BASE.h / z / 2, w: M.BASE.w / z, h: M.BASE.h / z });
+  if (smooth) animateVB(to); else setVB(to);
 }
 $('z-in').addEventListener('click', () => zoomCenter(1.6));
 $('z-out').addEventListener('click', () => zoomCenter(1 / 1.6));
-$('z-reset').addEventListener('click', () => setVB({ ...M.BASE }));
+$('z-reset').addEventListener('click', () => animateVB({ ...M.BASE }));
 const mapObs = new ResizeObserver(() => setVB(vb));
 mapObs.observe(svg);
-$('z-fit').addEventListener('click', () => zoomToPref(selPref));
+$('z-fit').addEventListener('click', () => zoomToPref(selPref, true));
 $('m-card').addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   if (b.dataset.act === 'go-city') { pickCity(b.dataset.city); return; }

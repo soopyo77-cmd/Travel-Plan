@@ -81,11 +81,28 @@
   /* items: [{id, iso, ax, ay, r, w, h}] (우선순위 순). 지역 안에 들어가면 가운데, 아니면 바다(없으면 다른 땅 한가운데)에 두고 선으로 연결.
      반환: [{id, cx, cy, out}] — out이면 (ax,ay)에서 상자까지 선을 그림 */
   function placeLabels(idx, items, o) {
-    const placed = [], res = [];
+    // 한 번 놓아 보고, 연결선이 다른 이름을 지나야만 했던 이름이 있으면 그 이름을 먼저(옆자리도 비워 두고) 다시 놓음 (예: 후쿠오카가 가고시마 자리를 막을 때)
+    const stuck = []; let res = placeOnce(idx, items, o, new Set());
+    for (let pass = 0; pass < 3; pass++) {
+      const more = res.filter(r => r.loose && !stuck.includes(r.id)).map(r => r.id);
+      if (!more.length) break;
+      stuck.push(...more);
+      const order = [...stuck.map(id => items.find(it => it.id === id)), ...items.filter(it => !stuck.includes(it.id))]; // 막혔던 이름부터
+      const byId = new Map(placeOnce(idx, order, o, new Set(stuck)).map(r => [r.id, r]));
+      res = items.map(it => byId.get(it.id));
+    }
+    return res;
+  }
+  function placeOnce(idx, items, o, protect) {
+    const placed = [], res = [], leads = []; // leads: 이미 그은 연결선 (다른 이름 상자가 선 위에 앉거나 선이 상자를 지나지 않게)
     const step = o.step, pad = o.pad || 0, B = o.bounds;
     const rectAt = (it, cx, cy) => ({ x0: cx - it.w / 2 - pad, x1: cx + it.w / 2 + pad, y0: cy - it.h / 2 - pad, y1: cy + it.h / 2 + pad });
-    const free = r => !placed.some(q => hits(q, r)) && (!B || (r.x0 >= B.x && r.y0 >= B.y && r.x1 <= B.x + B.w && r.y1 <= B.y + B.h));
+    const free = (r, strict = true) => !placed.some(q => hits(q, r)) && !(strict && leads.some(s => segHitsRect(s[0], s[1], s[2], s[3], r))) && (!B || (r.x0 >= B.x && r.y0 >= B.y && r.x1 <= B.x + B.w && r.y1 <= B.y + B.h));
+    const leadOf = (it, cx, cy) => [it.ax, it.ay, Math.max(cx - it.w / 2, Math.min(it.ax, cx + it.w / 2)), Math.max(cy - it.h / 2, Math.min(it.ay, cy + it.h / 2))];
+    const leadClear = l => !placed.some(q => segHitsRect(l[0], l[1], l[2], l[3], q));
+    const rest = items.slice(); // 아직 자리를 못 정한 이름들
     for (const it of items) {
+      rest.shift();
       let best = null;
       // 1) 지역 안쪽
       const offs = [[0, 0]];
@@ -94,16 +111,23 @@
         const cx = it.ax + dx, cy = it.ay + dy, r = rectAt(it, cx, cy);
         if (regionAt(idx, cx, cy) === it.iso && rectClear(idx, r) && free(r)) { best = { cx, cy, r, out: false }; break; }
       }
-      // 2) 바깥 (가까운 바다 우선, 다른 땅이면 벌점)
-      if (!best) {
+      // 2) 바깥 (가까운 바다 우선, 다른 땅이면 벌점, 아직 안 놓은 도시 점 바로 옆이면 벌점(그 이름 자리를 막지 않게)).
+      //    먼저 연결선이 다른 이름을 지나거나 이름이 다른 선 위에 앉지 않게 찾고, 자리가 없으면 그 조건 없이
+      let loose = false;
+      for (const strict of [true, false]) {
+        if (best) break;
+        loose = !strict;
         let score = Infinity;
         for (let k = 1; k <= (o.rings || 10); k++) {
           const d = k * step;
           for (let a = 0; a < 16; a++) {
             const ang = a * Math.PI / 8, cx = it.ax + Math.cos(ang) * (d + it.w / 2 * Math.abs(Math.cos(ang))), cy = it.ay + Math.sin(ang) * (d + it.h / 2 * Math.abs(Math.sin(ang)));
             const r = rectAt(it, cx, cy);
-            if (!free(r) || !rectClear(idx, r)) continue;
-            const reg = regionAt(idx, cx, cy), sc = d + (reg && reg !== it.iso ? (o.landPenalty ?? 3 * step) : 0);
+            if (!free(r, strict) || !rectClear(idx, r)) continue;
+            const reg = regionAt(idx, cx, cy);
+            if (strict && reg !== it.iso && !leadClear(leadOf(it, cx, cy))) continue;
+            const near = rest.filter(q => q !== it && protect.has(q.id) && hits(r, { x0: q.ax - q.w - step, x1: q.ax + q.w + step, y0: q.ay - q.h - step, y1: q.ay + q.h + step })).length; // 그 도시 이름이 들어갈 바로 옆자리
+            const sc = d + (reg && reg !== it.iso ? (o.landPenalty ?? 3 * step) : 0) + near * 10 * step;
             if (sc < score) { score = sc; best = { cx, cy, r, out: reg !== it.iso }; }
           }
           if (best && score <= d) break;
@@ -111,7 +135,8 @@
       }
       if (!best) best = { cx: it.ax, cy: it.ay, r: rectAt(it, it.ax, it.ay), out: false, forced: true };
       placed.push(best.r);
-      res.push({ id: it.id, cx: best.cx, cy: best.cy, out: best.out, forced: !!best.forced });
+      if (best.out) leads.push(leadOf(it, best.cx, best.cy));
+      res.push({ id: it.id, cx: best.cx, cy: best.cy, out: best.out, forced: !!best.forced, loose });
     }
     return res;
   }
