@@ -582,3 +582,6 @@ input[type=range]{box-shadow:none;background:none}
 .ctabs::before{width:calc((100% - 20px)/4)}
 .cols3[data-show="food"] [data-col="food"]{display:block;animation:ctrise .42s cubic-bezier(.22,.61,.36,1) both}
 @media(min-width:981px) and (max-width:1023px){.cols3{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+/* 맛집 대표 메뉴 이름(2026-12-10 사용자 요청): 가격 아래 진하게, 길면 줄바꿈 */
+.list .p small.mn{white-space:normal;max-width:8.5em;margin-left:auto;color:var(--ink,#191f28);font-weight:600;line-height:1.3}
