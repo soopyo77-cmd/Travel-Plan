@@ -121,3 +121,17 @@ test('cash plan: IC card = transport, the rest split by cash ratio (cash rounded
   assert.equal(plan({}).cashPct, 30);
   assert.equal(plan({ cashPct: 250 }).cashPct, 100);
 });
+
+test('stayDates: check-in/out for the first stay in a city, from the start date', () => {
+  const p = plan({ cities: ['osaka', 'osaka', 'kyoto', 'kyoto', 'kyoto'], startDate: '2027-01-30' });
+  assert.deepEqual(L.stayDates(p, 'osaka'), { checkIn: '2027-01-30', checkOut: '2027-02-01', nights: 2, inPlan: true });
+  assert.deepEqual(L.stayDates(p, 'kyoto'), { checkIn: '2027-02-01', checkOut: '2027-02-03', nights: 2, inPlan: true });
+  assert.deepEqual(L.stayDates(p, 'tokyo'), { checkIn: '2027-01-30', checkOut: '2027-01-31', nights: 1, inPlan: false });
+  assert.equal(L.stayDates(plan({ cities: ['osaka'] }), 'osaka'), null); // 출발 날짜 없음
+});
+
+test('startDate keeps only real YYYY-MM-DD dates', () => {
+  assert.equal(plan({ startDate: '2027-02-30' }).startDate, '');
+  assert.equal(plan({ startDate: 'x' }).startDate, '');
+  assert.equal(plan({ startDate: '2028-02-29' }).startDate, '2028-02-29');
+});

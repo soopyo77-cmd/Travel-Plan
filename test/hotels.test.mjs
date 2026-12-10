@@ -16,3 +16,9 @@ test('every city has Yeogi hotels sorted by rating, then review count', () => {
     });
   }
 });
+
+test('hotel link carries the stay dates and 2 guests', () => {
+  const h = window.JTP_HOTELS.sapporo[0];
+  assert.equal(window.JTP_HOTEL_URL(h, null), h.url);
+  assert.equal(window.JTP_HOTEL_URL(h, { checkIn: '2027-01-20', checkOut: '2027-01-22' }), h.url + '?checkIn=2027-01-20&checkOut=2027-01-22&personal=2');
+});

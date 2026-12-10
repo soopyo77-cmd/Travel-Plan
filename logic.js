@@ -27,7 +27,8 @@
     p.rateManual = !!r.rateManual; // 직접 고친 환율이면 실시간 환율로 덮어쓰지 않음 // 예전 기본값(940원)을 그대로 쓰던 계획은 새 기준 환율로
     p.flightKrw = Math.max(0, num(r.flightKrw));
     p.cashPct = Math.max(0, Math.min(100, Math.round(num(r.cashPct, 30)))); // 현지 경비 중 현금으로 낼 비율(%)
-    p.stayOnSite = !!r.stayOnSite; // 숙박비를 현지에서 결제하면 환전 계획에 포함
+    p.stayOnSite = !!r.stayOnSite;
+    p.startDate = isYmd(r.startDate) ? r.startDate : ''; // 출발 날짜(Day 1). 호텔 가격 링크에 날짜를 넣을 때 씀 // 숙박비를 현지에서 결제하면 환전 계획에 포함
     const known = cities || (root.JTP_CITIES || null);
     const ok = c => typeof c === 'string' && (!known || !!known[c]);
     // 날짜별 도시. 예전 형식(stops: 도시·박수)은 날짜별로 풀어서 받음
@@ -52,6 +53,24 @@
     p.checklist = arr(r.checklist).filter(c => c && typeof c.text === 'string' && c.text.trim())
       .map(c => ({ id: str(c.id, 40) || uid(), text: str(c.text, 80), group: str(c.group, 20) || '기타', done: !!c.done }));
     return p;
+  }
+
+  /* 날짜: 'YYYY-MM-DD' 문자열로만 다룸(시간대 영향 없게 UTC로 계산) */
+  function isYmd(v) {
+    if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
+    const d = new Date(v + 'T00:00:00Z'); return !isNaN(d) && d.toISOString().slice(0, 10) === v;
+  }
+  const addDays = (ymd, n) => { const d = new Date(ymd + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+
+  /* 그 도시에서 처음 묵는 구간의 체크인·체크아웃. 밤 i는 cities[i]에서 잠(마지막 날 제외).
+     출발 날짜가 없으면 null, 그 도시에서 자는 밤이 없으면 출발일 1박 */
+  function stayDates(plan, city) {
+    if (!isYmd(plan.startDate)) return null;
+    const nights = plan.cities.slice(0, Math.max(0, plan.cities.length - 1));
+    const a = nights.indexOf(city);
+    if (a < 0) return { checkIn: plan.startDate, checkOut: addDays(plan.startDate, 1), nights: 1, inPlan: false };
+    let b = a; while (b + 1 < nights.length && nights[b + 1] === city) b++;
+    return { checkIn: addDays(plan.startDate, a), checkOut: addDays(plan.startDate, b + 1), nights: b - a + 1, inPlan: true };
   }
 
   /* 연속된 같은 도시를 묶음: [{city, days}] */
@@ -143,6 +162,6 @@
   const r100 = w => Math.round(w / 100) * 100; // 원화는 100원 단위까지
   const fmtKrw = w => r100(w).toLocaleString('ko-KR') + '원';
 
-  const api = { RATE, RATE_AT, CATS, cashPlan, uid, defaultPlan, normalizePlan, stopsOf, estimateBudget, moveItem, sortDay, placeItem, encodePlan, decodePlan, yenToKrw, fmtYen, fmtKrw, r100 };
+  const api = { isYmd, addDays, stayDates, RATE, RATE_AT, CATS, cashPlan, uid, defaultPlan, normalizePlan, stopsOf, estimateBudget, moveItem, sortDay, placeItem, encodePlan, decodePlan, yenToKrw, fmtYen, fmtKrw, r100 };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.JTP = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

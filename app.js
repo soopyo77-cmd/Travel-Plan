@@ -213,6 +213,14 @@ function drawCard() {
     <button class="btn sm" data-act="more">대표음식·숙소 보기 ↓</button></div>`;
 }
 
+/* 숙소 탭: 출발 날짜를 넣으면 이 도시에 묵는 날짜로 호텔 최저가 링크를 만듦 */
+const md = ymd => { const [, m, dd] = ymd.split('-'); const w = '일월화수목금토'[new Date(ymd + 'T00:00:00Z').getUTCDay()]; return `${+m}/${+dd}(${w})`; };
+function stayBox(id) {
+  const sd = L.stayDates(plan, id);
+  const msg = !sd ? '출발 날짜를 넣으면 호텔마다 그 날짜의 최저가 링크가 생겨요.'
+    : `${md(sd.checkIn)} ~ ${md(sd.checkOut)} · ${sd.nights}박 · 2인 1실 기준${sd.inPlan ? '' : ' (일정에 이 도시 숙박이 없어 출발일 1박으로 찾아요)'}`;
+  return `<div class="stayd"><label>출발 날짜 (Day 1) <input type="date" id="f-start" value="${esc(plan.startDate)}"></label><p class="note">${msg}</p></div>`;
+}
 function drawPanel() {
   drawCard();
   if (!cityOfPref(selPref)) {
@@ -223,7 +231,7 @@ function drawPanel() {
       <p class="note">지도에서 진하게 칠해진 현이 정보가 있는 도시예요.</p>`;
     return;
   }
-  const c = C[sel], d = c.daily;
+  const c = C[sel], d = c.daily, sd = L.stayDates(plan, sel);
   const per = d.food + d.transport + d.sights;
   const cell = (k, y) => `<div><span>${k}</span>${won(y)}</div>`;
   $('city-panel').innerHTML = `
@@ -241,8 +249,9 @@ function drawPanel() {
     <section class="col" data-col="stay">
     <h3 class="hrow">숙소 <a class="ext" href="${gmap(c.name + ' 호텔')}" target="_blank" rel="noopener">구글지도에서 숙소 찾기 ↗</a></h3>
     <p class="note src2">여기어때 한국인 평점 높은 순 · 평가 500건 이상 · ${window.JTP_HOTELS_AT} 기준</p>
-    <ul class="list">${hotelsOf(sel).map((h, i) => `<li><div><a class="nm" href="${esc(h.url)}" target="_blank" rel="noopener">${esc(h.name)} ↗</a><div class="k">${esc(h.area)}</div></div>
-      <span class="p"><b class="star">★ ${h.rating.toFixed(1)}</b><small>평가 ${h.reviews.toLocaleString('ko-KR')}건</small></span>
+    ${stayBox(sel)}
+    <ul class="list">${hotelsOf(sel).map((h, i) => `<li><div><a class="nm" href="${esc(window.JTP_HOTEL_URL(h, sd))}" target="_blank" rel="noopener">${esc(h.name)} ↗</a><div class="k">${esc(h.area)}</div></div>
+      <span class="p"><b class="star">★ ${h.rating.toFixed(1)}</b><small>평가 ${h.reviews.toLocaleString('ko-KR')}건</small>${sd ? `<a class="lp" href="${esc(window.JTP_HOTEL_URL(h, sd))}" target="_blank" rel="noopener" aria-label="${esc(h.name)} 이 날짜 최저가 보기">최저가 보기 ↗</a>` : ''}</span>
       <button class="ib" data-act="stay" data-i="${i}" aria-label="${esc(h.name)} 일정에 추가">+</button></li>`).join('')}</ul></section>
     <section class="col" data-col="sight">
     <h3 class="hrow">관광지 <a class="ext" href="${gmap(c.name + ' 관광지')}" target="_blank" rel="noopener">구글지도에서 더 찾기 ↗</a></h3>
@@ -507,6 +516,11 @@ $('m-card').addEventListener('click', e => {
 });
 $('city-chips').addEventListener('click', e => { const b = e.target.closest('[data-city]'); if (b) pickCity(b.dataset.city); });
 
+$('city-panel').addEventListener('change', e => {
+  if (e.target.id !== 'f-start') return;
+  const p = clone(); p.startDate = L.isYmd(e.target.value) ? e.target.value : ''; commit(p);
+  toast(p.startDate ? `출발 날짜를 ${md(p.startDate)}로 정했어요` : '출발 날짜를 지웠어요');
+});
 $('city-panel').addEventListener('click', e => {
   const ct = e.target.closest('[data-ctab]');
   if (ct) { colTab = ct.dataset.ctab; const box = $('city-panel'); box.querySelector('.cols3').dataset.show = colTab; box.querySelectorAll('[data-ctab]').forEach(b => { const on = b === ct; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); }); return; }

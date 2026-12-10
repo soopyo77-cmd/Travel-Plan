@@ -90,4 +90,8 @@
   };
   root.JTP_HOTELS_SORT = list => list.filter(h => h.reviews >= 500)
     .sort((a, b) => b.rating - a.rating || b.reviews - a.reviews).slice(0, 5);
+  /* 여기어때 숙소 페이지에 날짜·인원을 넣은 주소: 그 날짜의 최저가 객실이 바로 보임(2026-12-10 확인).
+     인원은 예산 기준과 같은 2인 1실 */
+  root.JTP_HOTEL_URL = (h, dates) => (dates
+    ? `${h.url}?checkIn=${dates.checkIn}&checkOut=${dates.checkOut}&personal=2` : h.url);
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -89,7 +89,11 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 .addcity{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 6px}
 .list{list-style:none;padding:0;margin:0 0 6px}
 .list li{display:flex;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
-.list li>div{flex:1}.list .k{font-size:calc(12px*var(--fz));color:var(--mut)}
+.list li>div{flex:1}
+.stayd{margin:4px 0 6px}.stayd label{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:calc(14px*var(--fz))}
+.stayd input{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:calc(8px*var(--rad));background:var(--bg);color:var(--ink)}
+.stayd .note{margin:4px 0 0}
+.list .lp{display:block;font-size:calc(12px*var(--fz));color:var(--ind);text-decoration:none;white-space:nowrap;margin-top:2px}.list .k{font-size:calc(12px*var(--fz));color:var(--mut)}
 .list .p{white-space:nowrap;font-variant-numeric:tabular-nums;text-align:right;font-size:calc(14px*var(--fz))}
 .list .p>small{display:block;color:var(--mut);font-size:calc(12px*var(--fz))}
 .list a.nm{font-weight:700;color:var(--ink);text-decoration:none}.list a.nm:hover{text-decoration:underline}
