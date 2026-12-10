@@ -507,3 +507,39 @@ input[type=range]{box-shadow:none;background:none}
 .cols3[data-show] .col .list>li:nth-child(n+6){animation-delay:.2s}
 @keyframes ctrise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.cols3 .col,.cols3 .col .list>li{animation:none!important}}
+/* ===== 휴대폰 전환 효과 (2026-12-10 사용자 요청 "최신 UI/UX 전환 효과") ===== */
+:root{--spring:cubic-bezier(.32,.72,0,1);--bounce:cubic-bezier(.34,1.4,.64,1)}
+/* 1) iOS식 페이지 밀기: 앞으로는 오른쪽에서 크게 밀려 들어오고, 뒤로는 왼쪽에서 살짝 */
+@keyframes pgpush{from{opacity:.2;transform:translateX(42%)}to{opacity:1;transform:none}}
+@keyframes pgpop{from{opacity:.4;transform:translateX(-22%) scale(.98)}to{opacity:1;transform:none}}
+/* 2) 페이지 안 카드가 차례로 떠오름 */
+@keyframes rise{from{opacity:0;transform:translateY(18px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes barin{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+@media(max-width:1023px){
+  body.pg-anim main,body.pg-anim header.top{animation:pgpush .48s var(--spring) both}
+  body.pg-anim[data-dir=back] main,body.pg-anim[data-dir=back] header.top{animation:pgpop .42s var(--spring) both}
+  body.pg-anim .pgbar{animation:barin .35s var(--spring) both}
+  body.pg-anim main :is(.mapwrap .map,.mcard,#city-chips,#city-panel,#schedule .dnav,#days,#budget .panel,#chk-wrap,#share,.nextbtn){animation:rise .5s var(--spring) both}
+  body.pg-anim main :is(.mcard,#schedule .dnav,#chk-wrap){animation-delay:.05s}
+  body.pg-anim main :is(#city-chips,#days,#share){animation-delay:.1s}
+  body.pg-anim main .nextbtn{animation-delay:.16s}
+  /* 3) 일정표 넘길 때 멈춘 카드가 살짝 커지며 자리 잡음 */
+  body[data-pg=day] .days .day{transition:transform .35s var(--spring),opacity .35s var(--spring)}
+  body[data-pg=day] .days .day:not(.active){transform:scale(.96);opacity:.6}
+}
+/* 4) 대표음식·숙소·관광지 탭: 흰 선택 막대가 옆으로 미끄러짐 */
+.ctabs{position:relative;isolation:isolate}
+.ctabs::before{content:"";position:absolute;z-index:-1;top:4px;bottom:4px;left:4px;width:calc((100% - 16px)/3);border-radius:11px;background:var(--bg);box-shadow:0 1px 3px rgb(0 0 0/.1);transform:translateX(calc(var(--i,0)*(100% + 4px)));transition:transform .4s var(--spring)}
+.ctabs button.on{background:none;box-shadow:none}
+/* 5) 누를 때 스프링처럼 되돌아옴, 알림은 튀어 오름, 체크는 톡 */
+.btn,.nextbtn,.dtab,.chip,.dnb,.pgprev,.ctabs button,.pick{transition:background .2s,color .2s,box-shadow .2s,transform .3s var(--bounce)}
+.btn:active,.nextbtn:active,.dtab:active,.chip:active,.ctabs button:active,.pick:active{transform:scale(.95);transition-duration:.08s}
+.toast{transition:transform .45s var(--bounce),opacity .3s ease}
+.citem input:checked{animation:tick .3s var(--bounce)}
+@keyframes tick{0%{transform:scale(.7)}100%{transform:none}}
+.mcard{animation:rise .45s var(--spring)}
+@media(prefers-reduced-motion:reduce){
+  body.pg-anim main,body.pg-anim header.top,body.pg-anim .pgbar,body.pg-anim main *{animation:none!important}
+  .ctabs::before,.days .day,.btn,.nextbtn,.dtab,.chip,.ctabs button{transition:none!important}
+  body[data-pg=day] .days .day:not(.active){transform:none;opacity:1}
+}

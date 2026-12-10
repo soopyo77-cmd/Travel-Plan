@@ -300,7 +300,7 @@ function drawPanel() {
   $('city-panel').innerHTML = `
     <h2>${c.name} <small>${c.ja}</small></h2>
     <p class="note tip">${esc(c.tip)}</p>
-    <div class="ctabs" role="tablist" aria-label="보기 선택">${[['eat', '대표음식'], ['stay', '숙소'], ['sight', '관광지']].map(([k, t]) => `<button role="tab" data-ctab="${k}" aria-selected="${colTab === k}"${colTab === k ? ' class="on"' : ''}>${t}</button>`).join('')}</div>
+    <div class="ctabs" role="tablist" aria-label="보기 선택" style="--i:${['eat', 'stay', 'sight'].indexOf(colTab)}">${[['eat', '대표음식'], ['stay', '숙소'], ['sight', '관광지']].map(([k, t]) => `<button role="tab" data-ctab="${k}" aria-selected="${colTab === k}"${colTab === k ? ' class="on"' : ''}>${t}</button>`).join('')}</div>
     <div class="cols3" data-show="${colTab}"><section class="col" data-col="eat">
     <h3 class="hrow">대표음식 <a class="ext" href="${gmap(c.name + ' 맛집')}" target="_blank" rel="noopener">구글지도에서 맛집 찾기 ↗</a></h3>
     <ul class="list">${c.eats.slice(0, 5).map((e, i) => `<li><div><a class="nm" href="${gmap(e.name + ' ' + e.area + ' ' + c.ja)}" target="_blank" rel="noopener">${esc(e.name)} ↗</a><div class="k">${esc(e.area)} · ${esc(e.kind)}</div></div>
@@ -716,7 +716,7 @@ $('city-panel').addEventListener('change', e => {
 });
 $('city-panel').addEventListener('click', e => {
   const ct = e.target.closest('[data-ctab]');
-  if (ct) { colTab = ct.dataset.ctab; const box = $('city-panel'); box.querySelector('.cols3').dataset.show = colTab; box.querySelectorAll('[data-ctab]').forEach(b => { const on = b === ct; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); }); return; }
+  if (ct) { colTab = ct.dataset.ctab; const box = $('city-panel'); box.querySelector('.cols3').dataset.show = colTab; ct.parentNode.style.setProperty('--i', ['eat', 'stay', 'sight'].indexOf(colTab)); box.querySelectorAll('[data-ctab]').forEach(b => { const on = b === ct; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); }); return; }
   const b = e.target.closest('[data-act]'); if (!b) return;
   if (b.dataset.act === 'go-city') { pickCity(b.dataset.city); return; }
   const c = C[sel], i = +b.dataset.i;
