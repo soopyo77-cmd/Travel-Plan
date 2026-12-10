@@ -215,7 +215,7 @@ function drawCard() {
 
 /* 호텔 실제 요금: /api/rates(Vercel 서버 기능 → Xotelo)에서 날짜별 최저 1박 요금(엔, 1실)을 받아 둠 */
 const RATES = {};
-/* 숙소 정렬: 버튼 하나로 별점순 → 후기순 → 가격순. data-i는 원래 순서 번호 그대로 */
+/* 숙소 정렬: 작은 선택 메뉴로 별점순·후기순·가격순. data-i는 원래 순서 번호 그대로 */
 const SORTS = { rating: '별점순', reviews: '후기순', price: '가격순' };
 let staySort = 'rating';
 function sortedStay(sd) {
@@ -283,7 +283,7 @@ function drawPanel() {
       <span class="p">${won(e.yen)}<small>1인</small></span>
       <button class="ib" data-act="eat" data-i="${i}" aria-label="${esc(e.name)} 일정에 추가">+</button></li>`).join('')}</ul></section>
     <section class="col" data-col="stay">
-    <h3 class="hrow">숙소 <button type="button" class="sortb" data-act="ssort" aria-label="숙소 정렬 바꾸기 (지금 ${SORTS[staySort]})">${SORTS[staySort]} ⇅</button></h3>
+    <h3 class="hrow">숙소 <select class="sortb" id="stay-sort" aria-label="숙소 정렬">${Object.entries(SORTS).map(([k, t]) => `<option value="${k}"${k === staySort ? ' selected' : ''}>${t}</option>`).join('')}</select></h3>
     <p class="note src2">여기어때 한국인 평점 · 평가 500건 이상 · ${window.JTP_HOTELS_AT} 기준 · <a href="${gmap(c.name + ' 호텔')}" target="_blank" rel="noopener">구글지도에서 숙소 찾기 ↗</a></p>
     ${stayBox(sel)}
     <ul class="list">${sortedStay(sd).map(({ h, i }) => `<li><div><a class="nm" href="${esc(window.JTP_HOTEL_URL(h, sd))}" target="_blank" rel="noopener">${esc(h.name)} ↗</a><div class="k">${esc(h.area)}</div></div>
@@ -554,6 +554,11 @@ $('m-card').addEventListener('click', e => {
 $('city-chips').addEventListener('click', e => { const b = e.target.closest('[data-city]'); if (b) pickCity(b.dataset.city); });
 
 $('city-panel').addEventListener('change', e => {
+  if (e.target.id === 'stay-sort') {
+    staySort = SORTS[e.target.value] ? e.target.value : 'rating'; drawPanel();
+    if (staySort === 'price' && !L.stayDates(plan, sel)) toast('출발 날짜를 넣으면 가격순으로 정렬돼요');
+    return;
+  }
   if (e.target.id !== 'f-start') return;
   const p = clone(); p.startDate = L.isYmd(e.target.value) ? e.target.value : ''; commit(p);
   toast(p.startDate ? `출발 날짜를 ${md(p.startDate)}로 정했어요` : '출발 날짜를 지웠어요');
@@ -566,11 +571,6 @@ $('city-panel').addEventListener('click', e => {
   const c = C[sel], i = +b.dataset.i;
   if (b.dataset.act === 'eat') addItemForCity(sel, `${c.eats[i].name} · ${c.eats[i].area}`, c.eats[i].yen);
   if (b.dataset.act === 'sight') { const t = window.JTP_SIGHTS[sel][i]; addItemForCity(sel, t.name, t.yen); }
-  if (b.dataset.act === 'ssort') {
-    const ks = Object.keys(SORTS); staySort = ks[(ks.indexOf(staySort) + 1) % ks.length]; drawPanel();
-    if (staySort === 'price' && !L.stayDates(plan, sel)) toast('출발 날짜를 넣으면 가격순으로 정렬돼요');
-    return;
-  }
   if (b.dataset.act === 'pick' || b.dataset.act === 'unpick') {
     const p = clone(), h = b.dataset.act === 'pick' ? hotelsOf(sel)[i] : null, sd = L.stayDates(plan, sel);
     const r = h && sd && RATES[rateKey(h, sd)];
