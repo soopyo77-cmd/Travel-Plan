@@ -398,3 +398,96 @@ input[type=number]{-moz-appearance:textfield;appearance:textfield}
 .nextbtn,.pgprev,.pgback,.dtab,.chip,.dnb{transition:background .2s,color .2s,border-color .2s,transform .12s}
 .nextbtn:active,.pgprev:active,.pgback:active,.dtab:active,.chip:active,.dnb:active:not(:disabled){transform:scale(.97)}
 @media(prefers-reduced-motion:reduce){body.pg-anim main,body.pg-anim header.top,body.pg-anim .pgbar{animation:none!important}.nextbtn,.pgprev,.pgback,.dtab,.chip,.dnb{transition:none}}
+
+/* ================= 최신 UI 스타일 (2026-12-10 사용자 요청) =================
+   Pretendard 글꼴, 연회색 바탕 + 흰 카드(테두리 없이 은은한 그림자), 파란 포인트색,
+   둥근 버튼·입력칸(회색 채움), 누를 때 살짝 눌리는 효과, 부드러운 전환. 배치·크기 결정은 그대로 */
+:root{
+  --page:light-dark(#f2f4f6,#0f1115);--bg:light-dark(#ffffff,#1a1d23);--card:light-dark(#ffffff,#1a1d23);
+  --alt:light-dark(#f2f4f6,#23272f);--line:light-dark(#e5e8eb,#2c313a);--ink:light-dark(#191f28,#f2f4f6);--mut:light-dark(#6b7684,#9aa4b2);
+  --acc:light-dark(#3182f6,#4d94ff);--acc-soft:light-dark(#e8f3ff,#1c2a40);--acc-ink:#ffffff;
+  --ind:var(--acc);--ver:light-dark(#191f28,#f2f4f6);--sea:light-dark(#ffffff,#1a1d23);--land:light-dark(#ffffff,#1f232a);--coast:light-dark(#b0b8c1,#4e5968);
+  --sh1:0 1px 2px rgb(0 0 0/.04),0 4px 16px rgb(0 0 0/.05);--sh2:0 2px 6px rgb(0 0 0/.06),0 12px 32px rgb(0 0 0/.08);
+  --ease:cubic-bezier(.2,.8,.2,1);--r-card:20px;--r-btn:12px}
+body{background:var(--page);font-family:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;letter-spacing:-.01em;-webkit-font-smoothing:antialiased}
+.alt{background:transparent}
+h1{font-weight:800;letter-spacing:-.035em;color:var(--ink)}
+h2{font-weight:700;letter-spacing:-.03em}
+h3{font-weight:700;letter-spacing:-.02em}
+.kpi b{font-weight:800;letter-spacing:-.03em}
+a{color:var(--acc)}
+/* 카드 */
+.panel,.day,.mcard,.dbox,#share,#chk-wrap,.map{background:var(--card);border:0;border-radius:var(--r-card);box-shadow:var(--sh1)}
+#share,#chk-wrap{padding:clamp(18px,2.4vw,28px)}
+.mcard{box-shadow:var(--sh2)}
+.day.active{outline:0;box-shadow:0 0 0 2px var(--acc),var(--sh1)}
+.day.active .dcity{color:var(--acc)}
+.item{background:var(--alt);border:0;border-radius:10px;transition:background .2s,box-shadow .2s,transform .15s}
+.item:hover{background:color-mix(in srgb,var(--acc) 8%,var(--alt))}
+.slot{border-bottom-color:color-mix(in srgb,var(--line) 70%,transparent)}
+.slot.vacant:hover{background:color-mix(in srgb,var(--acc) 5%,transparent)}
+/* 버튼 */
+.btn,.zb,.ib,.dnb,.pgback{border:0;border-radius:var(--r-btn);background:var(--alt);color:var(--ink);font-weight:600;transition:background .2s var(--ease),color .2s,box-shadow .2s,transform .15s var(--ease)}
+.btn:hover,.zb:hover:not(:disabled),.ib:hover,.dnb:hover:not(:disabled){background:color-mix(in srgb,var(--ink) 9%,var(--alt));border-color:transparent}
+.btn.primary{background:var(--acc);color:var(--acc-ink);box-shadow:0 4px 14px color-mix(in srgb,var(--acc) 30%,transparent)}
+.btn.primary:hover{background:color-mix(in srgb,#000 10%,var(--acc))}
+.btn.plain{background:transparent;color:var(--mut)}
+.zb{background:var(--bg);box-shadow:var(--sh1)}
+.ib.x{background:transparent;color:var(--mut)}.ib.x:hover{background:var(--alt);color:var(--ink)}
+.btn:active,.zb:active:not(:disabled),.ib:active,.dnb:active:not(:disabled),.nextbtn:active,.chip:active,.dtab:active,.pgprev:active,.pick:active{transform:scale(.96)}
+.nextbtn{border:0;border-radius:16px;background:var(--acc-soft);color:var(--acc);font-weight:700;transition:background .2s,transform .15s var(--ease)}
+.nextbtn.primary{background:var(--acc);color:var(--acc-ink);box-shadow:0 6px 20px color-mix(in srgb,var(--acc) 32%,transparent)}
+.prow .pick.on{background:var(--acc);color:var(--acc-ink)}
+/* 입력칸: 회색 채움, 누르면 파란 테두리 */
+input,select,textarea{background:var(--alt);border:1.5px solid transparent;border-radius:var(--r-btn);transition:border-color .2s,background .2s,box-shadow .2s}
+input:hover,select:hover,textarea:hover{background:color-mix(in srgb,var(--ink) 5%,var(--alt))}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--acc);background:var(--bg);box-shadow:0 0 0 4px color-mix(in srgb,var(--acc) 15%,transparent)}
+.stayd input{border:1.5px solid transparent;background:var(--alt);border-radius:10px}
+.citem input,.cp-chk input{accent-color:var(--acc)}
+button:focus-visible{outline:3px solid color-mix(in srgb,var(--acc) 45%,transparent);outline-offset:2px}
+/* 탭·칩 */
+.dtab{border:0;background:var(--bg);box-shadow:var(--sh1);border-radius:14px;transition:background .2s,color .2s,box-shadow .2s,transform .15s var(--ease)}
+.dtab:hover{background:var(--bg);box-shadow:var(--sh2)}
+.dtab.on{background:var(--acc);color:var(--acc-ink);box-shadow:0 4px 14px color-mix(in srgb,var(--acc) 35%,transparent)}
+.dtab.add{background:transparent;box-shadow:none;border:1.5px dashed var(--line)}
+.chip{border:0;background:var(--bg);box-shadow:var(--sh1);font-weight:500;transition:background .2s,color .2s,transform .15s var(--ease)}
+.chip.on{background:var(--acc-soft);color:var(--acc);font-weight:700}
+.chip.sel{background:var(--acc);color:var(--acc-ink);box-shadow:0 4px 12px color-mix(in srgb,var(--acc) 30%,transparent)}
+.ctabs{background:var(--alt);border-radius:14px}
+.ctabs button{border-radius:11px;transition:background .25s var(--ease),color .25s,box-shadow .25s}
+.ctabs button.on{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px rgb(0 0 0/.1)}
+.sortb{border:0;background-color:var(--alt)}
+/* 막대·끈적한 영역 바탕 */
+@media(max-width:700px){.dtabs{background:var(--page)}}
+@media(max-width:1023px){body:not([data-pg=home]) .pgbar{background:color-mix(in srgb,var(--page) 82%,transparent);backdrop-filter:saturate(1.8) blur(16px);-webkit-backdrop-filter:saturate(1.8) blur(16px);border-bottom:0;box-shadow:0 1px 0 color-mix(in srgb,var(--line) 70%,transparent)}}
+@media(min-width:1024px){.leftcol{background:var(--page)}}
+/* 지도: 선택 지역은 파란색 */
+.pref.has path{fill:color-mix(in srgb,var(--acc) 7%,var(--land))}
+.pref.on path{fill:color-mix(in srgb,var(--acc) 22%,var(--land))}
+.pref:hover path{fill:color-mix(in srgb,var(--acc) 14%,var(--land))}
+.pref.sel path{fill:var(--acc);stroke:var(--acc)}
+.pref.sel{filter:drop-shadow(0 calc(8px * var(--u,1)) calc(6px * var(--u,1)) color-mix(in srgb,var(--acc) 40%,transparent))}
+#map .plab.sel,#map .mlab.sel,#map .plab.sel.outside,#map .mlab.sel.outside{fill:#fff;stroke:var(--acc)}
+.lead.sel{stroke:var(--acc)}.lead-dot.sel{fill:var(--acc)}
+.rline{stroke:var(--acc)}
+.zl{background:var(--bg);box-shadow:var(--sh1)}
+/* 기타 */
+.progress{background:var(--alt);height:8px}.progress span{background:var(--acc);transition:width .4s var(--ease)}
+.btable th,.btable td{border-bottom-color:color-mix(in srgb,var(--line) 70%,transparent)}
+.toast{background:color-mix(in srgb,#191f28 92%,transparent);color:#fff;border-radius:14px;backdrop-filter:blur(8px);box-shadow:var(--sh2);padding:10px 16px;transition:transform .35s var(--ease),opacity .35s var(--ease)}
+.dialog{background:rgb(0 0 0/.35);backdrop-filter:blur(4px);animation:pgfade .2s ease}
+.dbox{animation:popin .25s var(--ease)}
+@keyframes popin{from{opacity:0;transform:translateY(8px) scale(.97)}to{opacity:1;transform:none}}
+.mcard{animation:popin .3s var(--ease)}
+@media(prefers-reduced-motion:reduce){.dbox,.mcard,.dialog{animation:none}}
+/* 회색 바탕 위(카드 밖)의 버튼·입력칸은 흰색으로, 카드 안은 회색 채움 */
+.btn,.dnb,input,select,textarea{background:var(--bg);box-shadow:var(--sh1)}
+.panel :is(.btn,input,select,textarea),.day :is(.btn,input,select,textarea),#share :is(.btn,input,select,textarea),#chk-wrap :is(.btn,input,select,textarea),.dbox .btn,.mcard .btn,.btable input{background:var(--alt);box-shadow:none}
+.btn.primary,#share .btn.primary,#chk-wrap .btn.primary,.dbox .btn.primary{background:var(--acc);box-shadow:0 4px 14px color-mix(in srgb,var(--acc) 30%,transparent)}
+.btn.plain,#share .btn.plain{background:transparent;box-shadow:none}
+input:focus,select:focus,textarea:focus,.panel input:focus,.day input:focus,#share textarea:focus,#chk-wrap input:focus,.btable input:focus{background:var(--bg);box-shadow:0 0 0 4px color-mix(in srgb,var(--acc) 15%,transparent)}
+.citem input[type=checkbox],.stayd input[type=checkbox]{box-shadow:none;background:none}
+input[type=range]{box-shadow:none;background:none}
+.dnb:disabled{box-shadow:none;background:transparent}
+/* 고른 지역 이름: 파란 글자 + 흰 테두리 */
+#map .plab.sel,#map .mlab.sel,#map .plab.sel.outside,#map .mlab.sel.outside{fill:var(--acc);stroke:var(--bg)}
