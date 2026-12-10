@@ -102,21 +102,32 @@ function buildMap() {
   setVB(vb);
 }
 
-function setVB(next) {
+let uLay = 1, settleT = 0, zoomNext = false;
+/* fast: 확대 움직임·두 손가락 확대 중에는 이름 배치(무거움)를 건너뛰고 이름 크기만 맞춰 두었다가, 멈추면 한 번에 다시 배치 */
+function setVB(next, fast) {
   vb = M.clampVB(next);
   svg.setAttribute('viewBox', `${vb.x} ${vb.y} ${vb.w} ${vb.h}`);
   const z = M.zoomOf(vb);
-  svg.style.setProperty('--z', z.toFixed(3));
-  // --u: 화면 1px에 해당하는 지도 단위 (글자·점을 화면 크기 기준으로 고정)
   const cw = svg.clientWidth || 580, ch = svg.clientHeight || 640;
-  const u = Math.max(vb.w / cw, vb.h / ch);
-  svg.style.setProperty('--u', u.toFixed(4));
-  svg.classList.toggle('zoomed', z >= 1.6);
-  svg.parentElement.classList.toggle('zoomed', z > 1.001);
-  svg.classList.toggle('panning-ok', z > 1.001);
-  layoutLabels(u, z);
+  const u = Math.max(vb.w / cw, vb.h / ch); // 화면 1px에 해당하는 지도 단위 (글자·점을 화면 크기 기준으로 고정)
   $('z-level').textContent = `${z.toFixed(1)}배`;
   $('z-out').disabled = z <= 1.001; $('z-reset').disabled = z <= 1.001; $('z-in').disabled = z >= M.MAX_Z - 0.01;
+  svg.parentElement.classList.toggle('zoomed', z > 1.001);
+  svg.classList.toggle('panning-ok', z > 1.001);
+  if (fast) {
+    svg.style.setProperty('--k', (u / uLay).toFixed(4));
+    svg.classList.add('moving');
+    svg.classList.toggle('shrink', svg.classList.contains('zoomed') && z < 1.6); // 축소 중엔 촘촘한 현 이름을 잠시 숨김
+    clearTimeout(settleT);
+    settleT = setTimeout(() => { glideUntil = performance.now() + 600; setVB(vb); }, 140);
+    return;
+  }
+  clearTimeout(settleT); svg.classList.remove('moving', 'shrink');
+  svg.style.setProperty('--z', z.toFixed(3));
+  svg.style.setProperty('--u', u.toFixed(4));
+  svg.classList.toggle('zoomed', z >= 1.6);
+  layoutLabels(u, z);
+  svg.style.setProperty('--k', (u / uLay).toFixed(4));
 }
 
 /* 지역명 배치: 지역 안에 들어가면 가운데, 안 들어가면 가까운 바다에 두고 선으로 연결 (경계선과 겹치지 않게) */
@@ -129,7 +140,7 @@ function layoutLabels(u, z) {
   const ts = [...svg.querySelectorAll(zoomed ? '.plab' : '.mlab')];
   const key = [zoomed, u.toFixed(4), selPref, plan.cities.join()].join('|');
   if (key === labelKey) return;
-  labelKey = key;
+  labelKey = key; uLay = u;
   const items = ts.map(t => {
     const pref = PREFS_BY[t.dataset.pref], sub = t.querySelector('tspan');
     const fpx = zoomed ? (t.classList.contains('has') ? 13 : 12) : 14; // 선택해도 크기·자리는 그대로 (강조는 색·테두리로)
@@ -150,7 +161,7 @@ function layoutLabels(u, z) {
     t.setAttribute('x', 0);
     t.setAttribute('y', (it.sub ? -it.h / 2 + it.fpx * 0.6 * u : 0).toFixed(2));
     if (it.sub) { it.sub.setAttribute('x', 0); it.sub.setAttribute('font-size', (it.fpx * 0.85 * u).toFixed(2)); }
-    t.style.transform = `translate(${p.cx.toFixed(2)}px,${p.cy.toFixed(2)}px)`;
+    t.style.translate = `${p.cx.toFixed(2)}px ${p.cy.toFixed(2)}px`;
     t.classList.toggle('outside', p.out);
     if (p.out) {
       // 상자 가장자리에서 지역 중심까지 선
@@ -186,7 +197,7 @@ function drawMap(pop) {
     t.classList.toggle('sel', t.dataset.pref === selPref);
   });
   labelKey = '';
-  setVB(vb);
+  setVB(vb, zoomNext); // 바로 확대가 이어지면 이름 배치는 확대가 끝난 뒤 한 번만
   $('city-chips').innerHTML = Object.entries(C).map(([id, c]) =>
     `<button class="chip${routeCities.has(id) ? ' on' : ''}${c.pref === selPref ? ' sel' : ''}" data-city="${id}" aria-pressed="${c.pref === selPref}">${c.name}</button>`).join('');
 }
@@ -463,7 +474,7 @@ function go(pg, how, back) {
 const swipeMode = () => MOB.matches ? page === 'day' : true;
 function dayLeft(di) { const box = $('days'), card = box.querySelector(`.day[data-day="${di}"]`), first = box.querySelector('.day'); return card ? card.offsetLeft - first.offsetLeft : null; }
 let snapSmooth = false; // Day 탭을 눌러 넘길 때는 옆으로 미끄러지게
-const calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
+const calm = () => false; // 2026-12-10 사용자 요청: 기기 '동작 줄이기' 설정과 상관없이 효과를 보여 줌
 function snapDays() {
   if (!swipeMode()) return;
   const x = dayLeft(activeDay), smooth = snapSmooth && !calm(); snapSmooth = false;
@@ -478,7 +489,7 @@ function drawDnav() {
 $('dnav').addEventListener('click', e => {
   const b = e.target.closest('[data-dn]'); if (!b) return;
   const di = Math.max(0, Math.min(plan.days.length - 1, activeDay + +b.dataset.dn)), x = dayLeft(di);
-  if (x !== null) $('days').scrollTo({ left: x, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
+  if (x !== null) $('days').scrollTo({ left: x, behavior: 'smooth' });
 });
 function swipeTo(di) {
   activeDay = di; const c = plan.cities[di];
@@ -606,7 +617,7 @@ svg.addEventListener('pointermove', e => {
     setVB(M.panBy(gesture.vb, dx * gesture.scale, dy * gesture.scale));
   } else if (ptrs.size === 2) {
     const [a, b] = [...ptrs.values()], d = Math.hypot(a.x - b.x, a.y - b.y);
-    if (gesture.d > 0) setVB(M.zoomAt(gesture.vb, d / gesture.d, gesture.mid.x, gesture.mid.y));
+    if (gesture.d > 0) setVB(M.zoomAt(gesture.vb, d / gesture.d, gesture.mid.x, gesture.mid.y), true);
   }
 });
 const endPtr = e => {
@@ -618,7 +629,9 @@ svg.addEventListener('pointerup', endPtr); svg.addEventListener('pointercancel',
 svg.addEventListener('click', e => {
   if (moved) { moved = false; return; }
   const c = e.target.closest('[data-city]'), g = e.target.closest('[data-pref]');
-  if (c) pickCity(c.dataset.city); else if (g) pickPref(g.dataset.pref); else return;
+  zoomNext = true;
+  if (c) pickCity(c.dataset.city); else if (g) pickPref(g.dataset.pref); else { zoomNext = false; return; }
+  zoomNext = false;
   zoomToPref(selPref, true, 3.5); // 누른 지역으로 부드럽게 확대
 });
 svg.addEventListener('dblclick', e => { e.preventDefault(); const p = toMap(e.clientX, e.clientY); setVB(M.zoomAt(vb, 2, p.x, p.y)); });
@@ -627,7 +640,7 @@ svg.addEventListener('wheel', e => {
   if (e.ctrlKey || e.metaKey) {
     e.preventDefault();
     const p = toMap(e.clientX, e.clientY);
-    setVB(M.zoomAt(vb, Math.exp(-e.deltaY * 0.01), p.x, p.y));
+    setVB(M.zoomAt(vb, Math.exp(-e.deltaY * 0.01), p.x, p.y), true);
     return;
   }
   if (M.zoomOf(vb) > 1.001) { // 확대 중: 스크롤로 지도 이동
@@ -651,11 +664,11 @@ function zoomCenter(f) { setVB(M.zoomAt(vb, f, vb.x + vb.w / 2, vb.y + vb.h / 2)
 let vbAnim = 0;
 function animateVB(to, ms = 480) {
   cancelAnimationFrame(vbAnim);
-  if (matchMedia('(prefers-reduced-motion:reduce)').matches) { setVB(to); return; }
   const from = { ...vb }, t0 = performance.now(), ease = t => 1 - Math.pow(1 - t, 3);
   const step = now => {
     const t = Math.min(1, (now - t0) / ms), e = ease(t);
-    setVB({ x: from.x + (to.x - from.x) * e, y: from.y + (to.y - from.y) * e, w: from.w + (to.w - from.w) * e, h: from.h + (to.h - from.h) * e });
+    if (t >= 1) glideUntil = performance.now() + 600; // 멈추면 이름들이 새 자리로 미끄러짐
+    setVB({ x: from.x + (to.x - from.x) * e, y: from.y + (to.y - from.y) * e, w: from.w + (to.w - from.w) * e, h: from.h + (to.h - from.h) * e }, t < 1);
     if (t < 1) vbAnim = requestAnimationFrame(step);
   };
   vbAnim = requestAnimationFrame(step);
