@@ -45,7 +45,7 @@
       <div class="chips" id="city-chips" aria-label="도시 목록"></div>
       <div class="pgnav" id="pgnav">
         <p class="note">Day를 누르면 그날 일정·대표음식·숙소 페이지가 열려요.</p>
-        <button class="pgbtn" data-go="budget"><b>예산 · 환전</b><span id="pgn-bud"></span></button>
+        <button class="pgbtn" data-go="budget"><b>예산</b><span id="pgn-bud"></span></button>
         <button class="pgbtn" data-go="prep"><b>준비물 · 공유</b><span id="pgn-chk"></span></button>
       </div>
       <div class="below">
@@ -84,17 +84,8 @@
             <thead><tr><th>항목</th><th class="r">금액</th><th class="r">직접 입력(원)</th></tr></thead>
             <tbody id="btable"></tbody>
           </table>
-          <p class="note">① 쓰는 곳 · 1인 기준 자동 계산: 숙박 = 날짜별 도시의 1박 요금 ÷ 2 (2인 1실, 마지막 날 제외) · 식비·교통·관광 = 일정표에 적은 금액의 합계(빈 날은 0원) · 쇼핑 = 날짜별 도시의 1일 추정치. 칸을 비우면 자동값으로 돌아가요.</p>
+          <p class="note">1인 기준 자동 계산: 숙박 = 날짜별 도시의 1박 요금 ÷ 2 (2인 1실, 마지막 날 제외) · 식비·교통·관광 = 일정표에 적은 금액의 합계(빈 날은 0원) · 쇼핑 = 날짜별 도시의 1일 추정치. 칸을 비우면 자동값으로 돌아가요.</p>
         </div>
-      </div>
-      <div class="cashplan" id="cashplan" aria-live="polite">
-        <h3>② 내는 방법 · 환전 계획 <small>1인 기준</small></h3>
-        <div id="cp-body"></div>
-        <div class="cp-ctrl">
-          <label class="cp-range">현금 비율 <output id="cp-pct-o">30%</output><input type="range" id="cp-pct" min="0" max="100" step="5" aria-label="현금으로 낼 비율"></label>
-          <label class="cp-chk"><input type="checkbox" id="cp-stay"> 숙박비도 현지에서 결제</label>
-        </div>
-        <p class="note">현지에서 쓸 돈 = 식비 + 교통 + 관광 + 쇼핑 (숙박은 보통 예약할 때 미리 결제해서 빼요). 교통비는 IC카드(스이카·이코카)에 충전하고, 나머지를 현금 비율대로 나눠요. 작은 식당·식권 자판기·신사·시장은 현금만 받는 곳이 많아서 30~40%를 권해요. 현금은 1,000엔 단위로 올려 계산해요.</p>
       </div>
     </div>
   </section>

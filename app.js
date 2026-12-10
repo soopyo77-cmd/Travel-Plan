@@ -336,20 +336,11 @@ function drawBudget() {
     <div class="kpi"><b>${nDays > 1 ? `${nDays - 1}박 ${nDays}일` : '당일'}</b><span>${L.stopsOf(plan).map(s => C[s.city].name).join(' → ') || '도시 미정'}</span></div>
     <div class="kpi"><b>${krw(total)}<small>${L.fmtYen(total)}</small></b><span class="krw">1인 총예산</span></div>`;
   // 그래프는 항공권(고정 금액)을 뺀 여행 경비만. 합계·총예산에는 항공권 포함
-  budgetRows = rows; drawCash();
+  budgetRows = rows;
   const trip = rows.filter(r => r.key !== 'flight');
   drawDonut(trip, trip.reduce((a, r) => a + r.yen, 0));
 }
-/* ② 내는 방법: 현지 경비를 IC카드·현금·카드로 나눔 */
 let budgetRows = [];
-function drawCash() {
-  const c = L.cashPlan(plan, budgetRows), r = plan.cashPct, k = y => L.r100(y * plan.rate);
-  c.card = (k(c.local) - k(c.cash) - k(c.ic)) / plan.rate; // 세 칸을 더하면 원화로도 현지 경비와 똑같이
-  $('cp-pct').value = r; $('cp-pct-o').textContent = r + '%'; $('cp-stay').checked = plan.stayOnSite;
-  const box = (cls, t, y, sub) => `<div class="cp-box ${cls}"><span class="cp-t">${t}</span>${won(y)}<span class="cp-s">${sub}</span></div>`;
-  $('cp-body').innerHTML = `<div class="cp-sum"><span>현지에서 쓸 돈</span>${won(c.local)}</div>
-    <div class="cp-grid">${box('cash', '현금 환전', c.cash, `작은 식당·식권 자판기·신사·시장 (${r}%)`)}${box('ic', 'IC카드 충전', c.ic, '지하철·버스·편의점')}${box('card', '트래블카드·해외결제 카드', c.card, `백화점·드럭스토어·체인점 (${100 - r}%)`)}</div>`;
-}
 const svgDonut = $('donut');
 function drawDonut(rows, total) {
   const W = svgDonut.clientWidth, H = svgDonut.clientHeight; if (!W || !H) return;
@@ -452,7 +443,7 @@ function drawTabs() {
    휴대폰 뒤로 가기 버튼으로 지도에 돌아오도록 history에 기록. PC에서는 body[data-pg]를 CSS가 무시함 */
 const MOB = matchMedia('(max-width:1023px)');
 let page = 'home';
-const PG_TITLE = { budget: '예산 · 환전', prep: '준비물 · 공유' };
+const PG_TITLE = { budget: '예산', prep: '준비물 · 공유' };
 const dayOfSel = () => plan.cities[activeDay] === sel ? activeDay : plan.cities.indexOf(sel);
 function go(pg, how) {
   const was = page; page = pg; document.body.dataset.pg = pg;
@@ -750,10 +741,6 @@ function convert(from) {
 }
 $('cv-krw').addEventListener('input', () => convert('krw'));
 $('cv-yen').addEventListener('input', () => convert('yen'));
-/* 환전 계획: 현금 비율·숙박 현지 결제 */
-$('cp-pct').addEventListener('input', e => { plan.cashPct = +e.target.value; drawCash(); }); // 끄는 동안은 화면만
-$('cp-pct').addEventListener('change', e => { const p = clone(); p.cashPct = +e.target.value; commit(p); });
-$('cp-stay').addEventListener('change', e => { const p = clone(); p.stayOnSite = e.target.checked; commit(p); });
 $('settings').addEventListener('change', e => {
   if (e.target.id && e.target.id.startsWith('cv-')) return;
   const p = clone(), v = e.target.value;
@@ -921,7 +908,7 @@ $('aiplan').addEventListener('submit', async e => {
 
 function summaryText() {
   const rows = budgetOf(), total = rows.reduce((a, r) => a + r.yen, 0);
-  const lines = [`🗾 일본 여행 ${plan.days.length - 1}박 ${plan.days.length}일 (금액은 1인 기준)`, `도시: ${L.stopsOf(plan).map(s => `${C[s.city].name} ${s.days}일`).join(' → ') || '-'}`, `1인 예산: ${krw(total)} · 100엔=${(plan.rate * 100).toFixed(1)}원`, (c => `환전: 현금 ${L.fmtYen(c.cash)}(약 ${krw(c.cash)}) · IC카드 ${L.fmtYen(c.ic)} · 카드 ${L.fmtYen(c.card)}`)(L.cashPlan(plan, rows)), ''];
+  const lines = [`🗾 일본 여행 ${plan.days.length - 1}박 ${plan.days.length}일 (금액은 1인 기준)`, `도시: ${L.stopsOf(plan).map(s => `${C[s.city].name} ${s.days}일`).join(' → ') || '-'}`, `1인 예산: ${krw(total)} · 100엔=${(plan.rate * 100).toFixed(1)}원`, ''];
   plan.days.forEach((items, i) => {
     lines.push(`[Day ${i + 1}${plan.cities[i] ? ' · ' + C[plan.cities[i]].name : ''}]`);
     items.forEach(it => lines.push(`- ${it.time ? it.time + ' ' : ''}${it.title}`));
