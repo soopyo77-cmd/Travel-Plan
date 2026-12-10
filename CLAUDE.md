@@ -14,7 +14,7 @@
 불러오는 순서: data.js → restaurants.js → hotels.js → sights.js → map.js → prefectures.js → logic.js → autoplan.js → sortable.js → app.js
 
 - `data.js`: 도시 13곳(JTP_CITIES). 이름, 현 코드, 좌표, 이름표 위치, 하루 경비(엔), 팁, 대표음식(eats)
-- `restaurants.js`: 도시별 맛집 5곳(2026-12-10 사용자 요청, 대표음식 옆 "맛집" 탭). 여행 매거진·블로그(GLTJP, LIVE JAPAN, 트립닷컴, tsunagu Japan 등)에서 여러 번 추천된 가게를 손으로 모은 정적 데이터(키 없음). C[도시].foods로 붙어 예산 분류(식비)·AI 채우기(고른 곳)에도 쓰임. 탭 순서: 대표음식·맛집·숙소·관광지(app.js CTABS)
+- `restaurants.js`: 도시별 맛집 5곳(2026-12-10 사용자 요청, 대표음식 옆 "맛집" 탭). 여행 매거진·블로그(GLTJP, LIVE JAPAN, 트립닷컴, tsunagu Japan 등)에서 여러 번 추천된 가게를 손으로 모은 정적 데이터(키 없음). 금액은 대표 메뉴 한 가지 가격(kind=메뉴 이름, yen, 대략값, 2026-12-10 사용자 요청). C[도시].foods로 붙어 예산 분류(식비)·AI 채우기(고른 곳)에도 쓰임. 탭 순서: 대표음식·맛집·숙소·관광지(app.js CTABS)
 - `hotels.js`: 도시별 숙소. 여기어때 평점, 평가 수(500건 이상), 링크
 - `sights.js`: 도시별 관광지 5곳과 입장료
 - `logic.js`: 계획 정규화, 예산 계산, 환전 계획, 원화 100원 단위 반올림, 공유 코드

@@ -330,7 +330,7 @@ function drawPanel() {
     <h3 class="hrow">맛집 <a class="ext" href="${gmap(c.name + ' 맛집')}" target="_blank" rel="noopener">구글지도 ↗</a></h3>
     <p class="note src2">여행 매거진·블로그 추천 모음 · ${window.JTP_FOODS_AT} 조사</p>
     <ul class="list">${(c.foods || []).map((r, i) => `<li><div><a class="nm" href="${gmap(r.name + ' ' + c.ja)}" target="_blank" rel="noopener">${esc(r.name)} ↗</a><div class="k">${esc(r.area)} · ${esc(r.kind)}</div></div>
-      <span class="p">${won(r.yen)}<small>1인</small></span>
+      <span class="p">${won(r.yen)}<small>대표 메뉴</small></span>
       <button class="ib" data-act="food" data-i="${i}" aria-label="${esc(r.name)} 일정에 추가">+</button></li>`).join('')}</ul></section>
     <section class="col" data-col="stay">
     <h3 class="hrow">숙소 <select class="sortb" id="stay-sort" aria-label="숙소 정렬">${Object.entries(SORTS).map(([k, t]) => `<option value="${k}"${k === staySort ? ' selected' : ''}>${t}</option>`).join('')}</select></h3>

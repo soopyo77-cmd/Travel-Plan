@@ -13,7 +13,7 @@ test('every city has 4~6 restaurants with area, menu and a sane price', () => {
     assert.ok(list && list.length >= 4 && list.length <= 6, id);
     for (const r of list) {
       assert.ok(r.name && r.area && r.kind, id + ' ' + r.name);
-      assert.ok(r.yen >= 300 && r.yen <= 20000, id + ' ' + r.name);
+      assert.ok(r.yen >= 100 && r.yen <= 20000, id + ' ' + r.name);
     }
     assert.equal(new Set(list.map(r => r.name)).size, list.length, id + ' duplicate');
     assert.equal(C[id].foods, list); // 도시 데이터에 붙음
