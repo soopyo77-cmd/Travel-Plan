@@ -275,7 +275,7 @@ function priceRow(h, i, sd) {
         <button class="btn sm pick${picked ? ' on' : ''}" data-act="pick" data-i="${i}" aria-pressed="${picked}">${picked ? '✓ 예산에 반영됨' : '예산에 넣기'}</button>`;
   else body = '<span class="pr-m">요금 정보 없음</span>';
   const site = VIA[viaOf(h, sd)] || '여기어때';
-  return `<div class="prow">${body}<a class="lp" href="${link}" target="_blank" rel="noopener" aria-label="${esc(h.name)} ${site}에서 이 날짜 요금 보기">${site} ↗</a></div>`;
+  return `<div class="prow">${body}<a class="lp" href="${link}" target="_blank" rel="noopener" aria-label="${esc(h.name)} ${site}에서 이 날짜 요금 보기">${site}</a></div>`;
 }
 /* 숙소 탭: 체크인 날짜(→ plan.startDate를 거꾸로 계산)를 넣으면 이 도시에 묵는 날짜로 호텔 최저가 링크를 만듦 */
 const md = ymd => { const [, m, dd] = ymd.split('-'); const w = '일월화수목금토'[new Date(ymd + 'T00:00:00Z').getUTCDay()]; return `${+m}/${+dd}(${w})`; };
@@ -322,27 +322,27 @@ function drawPanel() {
     <p class="note tip">${esc(c.tip)}</p>
     <div class="ctabs" role="tablist" aria-label="보기 선택" style="--i:${CTABS.indexOf(colTab)}">${[['eat', '대표음식'], ['food', '맛집'], ['stay', '숙소'], ['sight', '관광지']].map(([k, t]) => `<button role="tab" data-ctab="${k}" aria-selected="${colTab === k}"${colTab === k ? ' class="on"' : ''}>${t}</button>`).join('')}</div>
     <div class="cols3" data-show="${colTab}"><section class="col" data-col="eat">
-    <h3 class="hrow">대표음식 <a class="ext" href="${gmap(c.name + ' 맛집')}" target="_blank" rel="noopener">구글지도에서 맛집 찾기 ↗</a></h3>
-    <ul class="list">${c.eats.slice(0, 5).map((e, i) => `<li><div><a class="nm" href="${gmap(e.name + ' ' + e.area + ' ' + c.ja)}" target="_blank" rel="noopener">${esc(e.name)} ↗</a><div class="k">${esc(e.area)} · ${esc(e.kind)}</div></div>
+    <h3 class="hrow">대표음식 <a class="ext" href="${gmap(c.name + ' 맛집')}" target="_blank" rel="noopener">구글지도</a></h3>
+    <ul class="list">${c.eats.slice(0, 5).map((e, i) => `<li><div><a class="nm" href="${gmap(e.name + ' ' + e.area + ' ' + c.ja)}" target="_blank" rel="noopener">${esc(e.name)}</a><div class="k">${esc(e.area)} · ${esc(e.kind)}</div></div>
       <span class="p">${won(e.yen)}<small>1인</small></span>
       <button class="ib" data-act="eat" data-i="${i}" aria-label="${esc(e.name)} 일정에 추가">+</button></li>`).join('')}</ul></section>
     <section class="col" data-col="food">
-    <h3 class="hrow">맛집 <a class="ext" href="${gmap(c.name + ' 맛집')}" target="_blank" rel="noopener">구글지도 ↗</a></h3>
+    <h3 class="hrow">맛집 <a class="ext" href="${gmap(c.name + ' 맛집')}" target="_blank" rel="noopener">구글지도</a></h3>
     <p class="note src2">여행 매거진·블로그 추천 모음 · ${window.JTP_FOODS_AT} 조사</p>
-    <ul class="list">${(c.foods || []).map((r, i) => `<li><div><a class="nm" href="${gmap(r.name + ' ' + c.ja)}" target="_blank" rel="noopener">${esc(r.name)} ↗</a><div class="k">${esc(r.area)}</div></div>
+    <ul class="list">${(c.foods || []).map((r, i) => `<li><div><a class="nm" href="${gmap(r.name + ' ' + c.ja)}" target="_blank" rel="noopener">${esc(r.name)}</a><div class="k">${esc(r.area)}</div></div>
       <span class="p">${won(r.yen)}<small class="mn">${esc(r.kind)}</small></span>
       <button class="ib" data-act="food" data-i="${i}" aria-label="${esc(r.name)} 일정에 추가">+</button></li>`).join('')}</ul></section>
     <section class="col" data-col="stay">
     <h3 class="hrow">숙소 <select class="sortb" id="stay-sort" aria-label="숙소 정렬">${Object.entries(SORTS).map(([k, t]) => `<option value="${k}"${k === staySort ? ' selected' : ''}>${t}</option>`).join('')}</select></h3>
-    <p class="note src2">여기어때 평점 · ${window.JTP_HOTELS_AT} 기준 · <a href="${gmap(c.name + ' 호텔')}" target="_blank" rel="noopener">구글지도 ↗</a></p>
+    <p class="note src2">여기어때 평점 · ${window.JTP_HOTELS_AT} 기준 · <a class="ext" href="${gmap(c.name + ' 호텔')}" target="_blank" rel="noopener">구글지도</a></p>
     ${stayBox(sel)}
-    <ul class="list">${sortedStay(sd).map(({ h, i }) => `<li><div><a class="nm" href="${esc(hotelLink(h, sd))}" target="_blank" rel="noopener">${esc(h.name)} ↗</a><div class="k">${esc(h.area)}</div></div>
+    <ul class="list">${sortedStay(sd).map(({ h, i }) => `<li><div><a class="nm web" href="${esc(hotelLink(h, sd))}" target="_blank" rel="noopener">${esc(h.name)}</a><div class="k">${esc(h.area)}</div></div>
       <span class="p"><b class="star">★ ${h.rating.toFixed(1)}</b><small>평가 ${h.reviews.toLocaleString('ko-KR')}건</small></span>
       ${sd ? priceRow(h, i, sd) : ''}
       <button class="ib" data-act="stay" data-i="${i}" aria-label="${esc(h.name)} 일정에 추가">+</button></li>`).join('')}</ul></section>
     <section class="col" data-col="sight">
-    <h3 class="hrow">관광지 <a class="ext" href="${gmap(c.name + ' 관광지')}" target="_blank" rel="noopener">구글지도에서 더 찾기 ↗</a></h3>
-    <ul class="list">${(window.JTP_SIGHTS[sel] || []).map((t, i) => `<li><div><a class="nm" href="${gmap(t.name + ' ' + c.ja)}" target="_blank" rel="noopener">${esc(t.name)} ↗</a><div class="k">${esc(t.area)} · ${esc(t.kind)}</div></div>
+    <h3 class="hrow">관광지 <a class="ext" href="${gmap(c.name + ' 관광지')}" target="_blank" rel="noopener">구글지도</a></h3>
+    <ul class="list">${(window.JTP_SIGHTS[sel] || []).map((t, i) => `<li><div><a class="nm" href="${gmap(t.name + ' ' + c.ja)}" target="_blank" rel="noopener">${esc(t.name)}</a><div class="k">${esc(t.area)} · ${esc(t.kind)}</div></div>
       <span class="p">${t.yen ? won(t.yen) : '<b class="free">무료</b>'}<small>입장료</small></span>
       <button class="ib" data-act="sight" data-i="${i}" aria-label="${esc(t.name)} 일정에 추가">+</button></li>`).join('')}</ul></section></div>
     <p class="note">+ 는 일정에 추가, 이름은 지도·예약 링크예요. 금액은 대략이에요.</p>`;

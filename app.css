@@ -585,3 +585,14 @@ input[type=range]{box-shadow:none;background:none}
 
 /* 맛집 대표 메뉴 이름(2026-12-10 사용자 요청): 가격 아래 진하게, 길면 줄바꿈 */
 .list .p small.mn{white-space:normal;max-width:8.5em;margin-left:auto;color:var(--ink,#191f28);font-weight:600;line-height:1.3}
+
+/* 링크 표시(2026-12-10 사용자 요청: 화살표 ↗ 대신). 이름 링크 = 뒤에 작은 아이콘(지도 핀, 숙소는 링크 고리), 그 밖 = 작은 알약 버튼 */
+:root{--ic-pin:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z'/%3E%3C/svg%3E");--ic-web:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1'/%3E%3Cpath d='M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1'/%3E%3C/svg%3E")}
+.list a.nm::after{content:"\2060\00a0\00a0\00a0\00a0\00a0";display:inline;background:var(--mut);-webkit-mask:var(--ic-pin) right 55%/.8em .8em no-repeat;mask:var(--ic-pin) right 55%/.8em .8em no-repeat;opacity:.7;text-decoration:none}
+.list a.nm.web::after{-webkit-mask-image:var(--ic-web);mask-image:var(--ic-web)}
+.list a.nm:hover::after{background:var(--acc);opacity:1}
+a.ext,.prow .lp{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:999px;background:var(--acc-soft);color:var(--acc);font-size:calc(12px*var(--fz));font-weight:600;text-decoration:none;white-space:nowrap;line-height:1.5}
+a.ext::before,.prow .lp::before{content:"";width:11px;height:11px;flex:none;background:currentColor;-webkit-mask:var(--ic-pin) center/contain no-repeat;mask:var(--ic-pin) center/contain no-repeat}
+a.ext.web::before,.prow .lp::before{-webkit-mask-image:var(--ic-web);mask-image:var(--ic-web)}
+a.ext:hover,.prow .lp:hover{background:var(--acc);color:#fff}
+.hrow{align-items:center}
