@@ -422,7 +422,7 @@ function drawDays() {
     const opts = `<option value=""${plan.cities[di] ? '' : ' selected'}>도시 미정</option>` + Object.entries(C).map(([id, c]) => `<option value="${id}"${plan.cities[di] === id ? ' selected' : ''}>${c.name}</option>`).join('');
     return `<div class="day${on ? ' active' : ''}" data-day="${di}"><h3><button class="dpick" data-pick="${di}" aria-pressed="${on}" title="누르고 지도에서 도시를 고르면 이 날의 도시가 바뀌어요">Day ${di + 1}</button><label class="dcwrap"><span class="dcity">${city}</span><span class="dcar" aria-hidden="true">▾</span><select class="dcsel" data-cityday="${di}" aria-label="Day ${di + 1} 도시 바꾸기">${opts}</select></label><small>${spend ? krw(spend) : ''}</small>${plan.days.length > 1 ? `<button class="ib x" data-rmday="${di}" aria-label="Day ${di + 1} 삭제">✕</button>` : ''}</h3>
     <div class="tl">${rows}</div>
-    <form class="addrow" data-add="${di}"><input placeholder="일정 추가 (예: 13:00 라멘 1200엔)" maxlength="120" aria-label="Day ${di + 1} 일정 추가"><button class="btn">추가</button></form></div>`;
+    <form class="addrow" data-add="${di}"><input placeholder="일정 추가" maxlength="120" aria-label="Day ${di + 1} 일정 추가"><button class="btn">추가</button></form></div>`;
   }).join('') + `<button class="btn adday" id="add-day">+ Day 추가</button>`;
   drawTabs(); snapDays();
 }
