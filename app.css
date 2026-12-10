@@ -357,18 +357,22 @@ input[type=number]{-moz-appearance:textfield;appearance:textfield}
 .unit:has(#f-rate){flex-wrap:wrap}
 #rate-at[hidden]{display:none}
 @media(max-width:700px){.src{left:auto;right:10px}}
-/* PC(1024px 이상): 왼쪽은 지도만(화면에 고정), 오른쪽에 나머지 내용 */
+/* PC(1024px 이상): 왼쪽 절반은 Day 탭+지도만 화면에 고정(스크롤해도 안 움직임), 오른쪽에 나머지 내용 */
 @media(min-width:1024px){
-  main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start;column-gap:0}
   #explore,#explore>.wrap{display:contents}
-  .leftcol{grid-column:1;grid-row:1/span 60;align-self:start;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;padding:8px 0 12px calc(max(2vw,16px)*var(--pad))}
+  .leftcol{position:fixed;left:0;top:0;width:50vw;height:100vh;z-index:4;display:flex;flex-direction:column;background:var(--bg);padding:8px 0 12px calc(max(2vw,16px)*var(--pad))}
   .leftcol .dtabs{flex:none;margin:0 0 4px}
   .mapwrap{flex:1;min-height:0}
   .mapwrap .map{height:100%;width:var(--mapsz)}
-  main>section:not(#explore),#explore .chips,#explore .below{grid-column:2}
+  header.top,main{margin-left:50vw}
+  header.top{padding-left:calc(max(3vw,24px)*var(--pad));padding-right:calc(max(3vw,24px)*var(--pad))}
   #explore .chips,#explore .below{margin-left:calc(max(3vw,24px)*var(--pad));margin-right:calc(max(3vw,24px)*var(--pad))}
+  #explore .chips{margin-top:4px}
   #explore .below{margin-bottom:calc(32px*var(--pad))}
   main>section:not(#explore){padding-left:calc(max(3vw,24px)*var(--pad));padding-right:calc(max(3vw,24px)*var(--pad))}
   main .grid2,main .bud,main .below{grid-template-columns:minmax(0,1fr)}
   main .cols3{grid-template-columns:minmax(0,1fr)}
+  /* 디자인 설정에서 지도를 숨기면 2단도 풀기 */
+  #explore[hidden]{display:none}
+  body:has(#explore[hidden]) header.top,body:has(#explore[hidden]) main{margin-left:0}
 }
