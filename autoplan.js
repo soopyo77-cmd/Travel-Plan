@@ -19,8 +19,8 @@
       const e = list.find(x => !used.has(x) && !(what === '저녁' && LIGHT.test(x.kind))) || list.find(x => !used.has(x));
       if (e) used.add(e);
       return e ? it(time, `${what} ${label(e)}`, e.yen) : it(time, `${what} 근처 맛집 찾아보기`); };
-    // 호텔을 고른 도시는 체크인·체크아웃을 앱이 따로 넣으므로(logic.syncStays) 여기선 빼기
-    const stay = city => (plan.stayPick && plan.stayPick[city] ? null : it('15:00', '체크인 · 숙소'));
+    // 체크인·체크아웃은 앱이 묵는 도시마다 따로 넣으므로(logic.syncStays) 여기선 빼기
+    const stay = () => null;
 
     return cities.map((city, d) => {
       if (!city || !C[city]) return [];

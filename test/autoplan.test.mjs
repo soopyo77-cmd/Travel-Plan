@@ -12,8 +12,8 @@ test('ruleDays fills arrival, move, full and last days without repeats', () => {
   assert.equal(days.length, 5);
   assert.match(days[0][0].title, /오사카 도착/);
   assert.match(days[2][0].title, /오사카 → 교토 이동/);
-  assert.ok(!days[2].some(x => /체크인/.test(x.title))); // 고른 호텔은 syncStays가 넣음
-  assert.ok(days[0].some(x => x.title === '체크인 · 숙소'));
+  assert.ok(!days[2].some(x => /체크인/.test(x.title))); // 체크인은 syncStays가 넣음
+  assert.ok(!days[0].some(x => /체크인/.test(x.title))); // 체크인·체크아웃은 syncStays가 묵는 도시마다 넣음
   assert.match(days[4].at(-1).title, /공항/);
   assert.equal(days[1].length, 5);
   const titles = days.flat().map(x => x.title).filter(t => !/자유 시간|근처 맛집/.test(t));
@@ -70,11 +70,18 @@ test('stayDate overrides check-in/out dates and syncStays puts hotel times into 
   assert.deepEqual(Object.keys(p.stayDate), ['osaka']); // 없는 도시·거꾸로 된 날짜는 버림
   assert.equal(L.stayDates(p, 'osaka').custom, true);
   p.days[2].push({ id: 'old', time: '15:00', title: '체크인 · 예전', note: 'stay:in:kyoto', yen: 0, qty: 1 });
-  p = L.syncStays(p);
-  assert.deepEqual(p.days.map(d => d.map(x => x.time + ' ' + x.title)), [[], [], ['16:00 체크인 · K호텔'], [], ['11:00 체크아웃 · K호텔']]);
+  p = L.syncStays(p, C);
+  // 호텔을 안 고른 오사카도 "오사카 숙소"로 들어감
+  assert.deepEqual(p.days.map(d => d.map(x => x.time + ' ' + x.title)), [['15:00 체크인 · 오사카 숙소'], [], ['11:00 체크아웃 · 오사카 숙소', '16:00 체크인 · K호텔'], [], ['11:00 체크아웃 · K호텔']]);
   p.stayDate.kyoto = { in: '2027-01-23', out: '2027-01-24' };
-  p = L.syncStays(p);
-  assert.deepEqual(p.days.map(d => d.length), [0, 0, 0, 1, 1]);
+  p = L.syncStays(p, C);
+  assert.deepEqual(p.days.map(d => d.length), [1, 0, 1, 1, 1]);
+});
+
+test('stayTime sets check-in/out times without picking a hotel', () => {
+  const p = L.syncStays(L.normalizePlan({ cities: ['tokyo', 'tokyo', 'kyoto'], stayTime: { tokyo: { ci: '14:00', co: 'x' }, nope: { ci: '10:00' } } }, C), C);
+  assert.deepEqual(Object.keys(p.stayTime), ['tokyo']);
+  assert.deepEqual(p.days.map(d => d.map(x => x.time + ' ' + x.title)), [['14:00 체크인 · 도쿄 숙소'], [], ['11:00 체크아웃 · 도쿄 숙소']]);
 });
 
 test('syncStays without a start date uses the nights in the plan', () => {

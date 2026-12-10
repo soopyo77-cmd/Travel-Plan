@@ -40,6 +40,10 @@
     p.stayDate = {};
     const sdt = r.stayDate && typeof r.stayDate === 'object' ? r.stayDate : {};
     for (const [c, v] of Object.entries(sdt)) if (ok(c) && v && isYmd(v.in) && isYmd(v.out) && v.out > v.in && dayDiff(v.in, v.out) <= 30) p.stayDate[c] = { in: v.in, out: v.out };
+    // 도시별 체크인·체크아웃 시간(호텔을 안 골라도). 없으면 고른 호텔의 시간, 그것도 없으면 15:00·11:00
+    p.stayTime = {};
+    const stt = r.stayTime && typeof r.stayTime === 'object' ? r.stayTime : {};
+    for (const [c, v] of Object.entries(stt)) if (ok(c) && v && (hm(v.ci) || hm(v.co))) p.stayTime[c] = { ci: hm(v.ci), co: hm(v.co) };
     // 날짜별 도시. 예전 형식(stops: 도시·박수)은 날짜별로 풀어서 받음
     let dc = arr(r.cities).map(c => (ok(c) ? c : null));
     if (!Array.isArray(r.cities) && Array.isArray(r.stops)) {
@@ -174,13 +178,17 @@
     return { ...plan, days };
   }
 
-  /* 고른 호텔의 체크인·체크아웃을 일정표에 넣음(note 'stay:'로 표시해 다시 계산할 때 바꿔 끼움).
-     출발 날짜가 있으면 숙박 날짜로 Day를 찾고, 없으면 일정에서 그 도시에 처음 묵는 밤으로 찾음 */
+  /* 묵는 도시마다 체크인·체크아웃을 일정표에 넣음(note 'stay:'로 표시해 다시 계산할 때 바꿔 끼움). 호텔을 안 골랐으면 "○○ 숙소".
+     출발 날짜가 있으면 숙박 날짜로 Day를 찾고, 없으면 일정에서 그 도시에 처음 묵는 밤으로 찾음. names: 도시 id → 한국어 이름 */
   const STAY = 'stay:', CI = '15:00', CO = '11:00';
-  function syncStays(plan) {
+  const stayTimes = (plan, city) => { const t = (plan.stayTime || {})[city] || {}, h = (plan.stayPick || {})[city] || {}; return { ci: t.ci || h.ci || CI, co: t.co || h.co || CO }; };
+  function syncStays(plan, names) {
     const days = plan.days.map(d => d.filter(it => !String(it.note || '').startsWith(STAY)));
     const n = days.length, nights = plan.cities.slice(0, Math.max(0, n - 1));
-    for (const [city, h] of Object.entries(plan.stayPick || {})) {
+    const cities = [...new Set([...nights.filter(Boolean), ...Object.keys(plan.stayDate || {}), ...Object.keys(plan.stayPick || {})])];
+    for (const city of cities) {
+      const pk = (plan.stayPick || {})[city], tm = stayTimes(plan, city);
+      const h = { name: pk ? pk.name : `${(names && names[city] && names[city].name) || ''} 숙소`.trim(), ci: tm.ci, co: tm.co };
       const sd = stayDates(plan, city);
       let a = -1, b = -1;
       if (sd && sd.inPlan && isYmd(plan.startDate)) { a = dayDiff(plan.startDate, sd.checkIn); b = dayDiff(plan.startDate, sd.checkOut); }
@@ -219,6 +227,6 @@
   const r100 = w => Math.round(w / 100) * 100; // 원화는 100원 단위까지
   const fmtKrw = w => r100(w).toLocaleString('ko-KR') + '원';
 
-  const api = { itemCat, syncStays, STAY_CI: CI, STAY_CO: CO, dayDiff, nightYen, isYmd, addDays, stayDates, RATE, RATE_AT, CATS, cashPlan, uid, defaultPlan, normalizePlan, stopsOf, estimateBudget, moveItem, sortDay, placeItem, encodePlan, decodePlan, yenToKrw, fmtYen, fmtKrw, r100 };
+  const api = { itemCat, syncStays, stayTimes, STAY_CI: CI, STAY_CO: CO, dayDiff, nightYen, isYmd, addDays, stayDates, RATE, RATE_AT, CATS, cashPlan, uid, defaultPlan, normalizePlan, stopsOf, estimateBudget, moveItem, sortDay, placeItem, encodePlan, decodePlan, yenToKrw, fmtYen, fmtKrw, r100 };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.JTP = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

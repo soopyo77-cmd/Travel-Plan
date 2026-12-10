@@ -384,3 +384,17 @@ input[type=number]{-moz-appearance:textfield;appearance:textfield}
   .days .day{flex:0 0 calc(100% - 40px);scroll-snap-align:start;scroll-snap-stop:always}
   #add-day{display:none}
 }
+
+/* 휴대폰 페이지 전환 효과 (app.js go): 앞으로 가면 오른쪽에서, 뒤로 가면 왼쪽에서 살짝 밀려 들어옴 */
+@keyframes pgin-f{from{opacity:0;transform:translateX(26px)}to{opacity:1;transform:none}}
+@keyframes pgin-b{from{opacity:0;transform:translateX(-26px)}to{opacity:1;transform:none}}
+@keyframes pgfade{from{opacity:0}to{opacity:1}}
+@media(max-width:1023px){
+  body.pg-anim main,body.pg-anim header.top{animation:pgin-f .3s cubic-bezier(.2,.8,.2,1)}
+  body.pg-anim[data-dir=back] main,body.pg-anim[data-dir=back] header.top{animation-name:pgin-b}
+  body.pg-anim .pgbar{animation:pgfade .25s ease}
+}
+/* 버튼 누를 때 살짝 눌리는 효과 */
+.nextbtn,.pgprev,.pgback,.dtab,.chip,.dnb{transition:background .2s,color .2s,border-color .2s,transform .12s}
+.nextbtn:active,.pgprev:active,.pgback:active,.dtab:active,.chip:active,.dnb:active:not(:disabled){transform:scale(.97)}
+@media(prefers-reduced-motion:reduce){body.pg-anim main,body.pg-anim header.top,body.pg-anim .pgbar{animation:none!important}.nextbtn,.pgprev,.pgback,.dtab,.chip,.dnb{transition:none}}

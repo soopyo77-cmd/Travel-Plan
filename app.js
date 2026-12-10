@@ -30,7 +30,8 @@ function load() {
   isSample = true; return samplePlan();
 }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(plan)); } catch (e) { /* 저장 불가해도 동작 */ } }
-function commit(p) { plan = L.normalizePlan(p, C); activeDay = Math.min(activeDay, plan.days.length - 1); isSample = false; save(); render(); }
+function commit(p) { const moved = plan && (p.cities || []).join() !== plan.cities.join(); plan = L.normalizePlan(p, C); if (moved) plan = L.syncStays(plan, C); // 도시·Day가 바뀌면 체크인·체크아웃도 다시 계산
+  activeDay = Math.min(activeDay, plan.days.length - 1); isSample = false; save(); render(); }
 const clone = () => JSON.parse(JSON.stringify(plan));
 
 let tt;
@@ -264,25 +265,26 @@ function priceRow(h, i, sd) {
   const site = VIA[viaOf(h, sd)] || '여기어때';
   return `<div class="prow">${body}<a class="lp" href="${link}" target="_blank" rel="noopener" aria-label="${esc(h.name)} ${site}에서 이 날짜 요금 보기">${site} ↗</a></div>`;
 }
-/* 숙소 탭: 출발 날짜를 넣으면 이 도시에 묵는 날짜로 호텔 최저가 링크를 만듦 */
+/* 숙소 탭: 체크인 날짜(→ plan.startDate를 거꾸로 계산)를 넣으면 이 도시에 묵는 날짜로 호텔 최저가 링크를 만듦 */
 const md = ymd => { const [, m, dd] = ymd.split('-'); const w = '일월화수목금토'[new Date(ymd + 'T00:00:00Z').getUTCDay()]; return `${+m}/${+dd}(${w})`; };
 function stayBox(id) {
   const sd = L.stayDates(plan, id);
-  const msg = !sd ? '출발 날짜나 체크인·체크아웃 날짜를 넣으면 호텔마다 그 날짜의 실제 요금이 나와요.'
-    : `${md(sd.checkIn)} ~ ${md(sd.checkOut)} · ${sd.nights}박 · 2인 1실 기준${sd.custom ? ' · 직접 정한 날짜 <button type="button" class="lnk" data-act="stay-auto">일정에 맞추기</button>' : sd.inPlan ? '' : ' (일정에 이 도시 숙박이 없어 출발일 1박으로 찾아요)'}`;
+  const msg = !sd ? '체크인 날짜를 넣으면 호텔마다 그 날짜의 실제 요금이 나와요. 다른 도시 날짜는 일정에 맞춰 자동으로 정해져요.'
+    : `${md(sd.checkIn)} ~ ${md(sd.checkOut)} · ${sd.nights}박 · 2인 1실 기준${sd.custom ? ' · 직접 정한 날짜 <button type="button" class="lnk" data-act="stay-auto">일정에 맞추기</button>' : sd.inPlan ? '' : ' (일정에 이 도시 숙박이 없어 Day 1 하루로 찾아요)'}`;
   const pk = plan.stayPick[id];
   const pmsg = pk ? `<p class="note pk">예산 반영 중: <b>${esc(pk.name)}</b> 1박 ${krw(pk.yen)} (1인 ${krw(pk.yen / 2)}) <button type="button" class="lnk" data-act="unpick">해제</button></p>` : '';
   // 날짜 칸 바로 옆에 시간 칸 (호텔을 골랐을 때만): [체크인 날짜][체크인 시간] / [체크아웃 날짜][체크아웃 시간]
   const dIn = `<label>체크인 날짜<input type="date" data-sdt="in" value="${sd ? sd.checkIn : ''}"></label>`, dOut = `<label>체크아웃 날짜<input type="date" data-sdt="out" value="${sd ? sd.checkOut : ''}"></label>`;
-  const tIn = `<label>체크인 시간<input type="time" data-stt="ci" value="${esc(pk ? pk.ci || L.STAY_CI : '')}"></label>`, tOut = `<label>체크아웃 시간<input type="time" data-stt="co" value="${esc(pk ? pk.co || L.STAY_CO : '')}"></label>`;
-  const rows = pk ? `<div class="srow">${dIn}${tIn}</div><div class="srow">${dOut}${tOut}</div>` : `<div class="srow">${dIn}${dOut}</div>`;
-  const tnote = pk ? '<p class="note">고른 호텔의 체크인·체크아웃이 일정표에 자동으로 들어가요. 시간은 일본 호텔의 보통 시간이라 예약 확인서와 다르면 고쳐 주세요.</p>' : '';
-  return `<div class="stayd">${pmsg}<label>출발 날짜 (Day 1) <input type="date" id="f-start" value="${esc(plan.startDate)}"></label>
+  const tm = L.stayTimes(plan, id);
+  const tIn = `<label>체크인 시간<input type="time" data-stt="ci" value="${esc(tm.ci)}"></label>`, tOut = `<label>체크아웃 시간<input type="time" data-stt="co" value="${esc(tm.co)}"></label>`;
+  const rows = `<div class="srow">${dIn}${tIn}</div><div class="srow">${dOut}${tOut}</div>`; // 호텔을 안 골라도 늘 보임
+  const tnote = '<p class="note">체크인·체크아웃이 일정표에 자동으로 들어가요. 시간은 일본 호텔의 보통 시간이라 예약 확인서와 다르면 고쳐 주세요.</p>';
+  return `<div class="stayd">${pmsg}
     ${rows}
     <p class="note">${msg}</p>${tnote}</div>`;
 }
 /* 고른 호텔 체크인·체크아웃을 일정표에 다시 넣고 저장 */
-const commitStay = p => commit(L.syncStays(L.normalizePlan(p, C)));
+const commitStay = p => commit(L.syncStays(L.normalizePlan(p, C), C));
 function drawPanel() {
   drawCard();
   if (!cityOfPref(selPref)) {
@@ -444,10 +446,15 @@ const MOB = matchMedia('(max-width:1023px)');
 let page = 'home';
 const PG_TITLE = { budget: '예산', prep: '준비물 체크', share: '공유하기' };
 const dayOfSel = () => plan.cities[activeDay] === sel ? activeDay : plan.cities.indexOf(sel);
-function go(pg, how) {
+function go(pg, how, back) {
   const was = page; page = pg; document.body.dataset.pg = pg;
-  const n = (history.state && history.state.n) || 0; // n: 지도에서 몇 페이지 들어왔는지 (← 지도 때 한 번에 돌아가려고)
+  const n = (history.state && history.state.n) || 0;
+  if (was !== pg && MOB.matches && !calm()) { // 페이지 전환 효과: 앞으로는 오른쪽에서, 뒤로는 왼쪽에서 살짝 밀려 들어옴
+    const b = document.body; b.dataset.dir = back || pg === 'home' ? 'back' : 'fwd';
+    b.classList.remove('pg-anim'); void b.offsetWidth; b.classList.add('pg-anim');
+  } // n: 지도에서 몇 페이지 들어왔는지 (← 지도 때 한 번에 돌아가려고)
   if (how === 'push') history.pushState({ pg, d: activeDay, n: n + 1 }, ''); else if (how === 'replace') history.replaceState({ pg, d: activeDay, n: pg === 'home' ? 0 : n }, '');
+  if (how !== 'none') lastN = (history.state && history.state.n) || 0;
   drawPgbar(); drawCard(); snapDays();
   if (MOB.matches && (was !== pg || pg === 'day')) window.scrollTo(0, 0);
   if (pg === 'home' && was !== 'home') { drawMap(true); requestAnimationFrame(() => setVB(vb)); } // 숨겨졌던 지도 크기 다시 맞춤
@@ -455,9 +462,12 @@ function go(pg, how) {
 /* 일정표를 옆으로 밀어 하루씩 (scroll-snap). 멈춘 카드가 그날이 됨. 휴대폰은 Day 페이지에서, PC는 늘 */
 const swipeMode = () => MOB.matches ? page === 'day' : true;
 function dayLeft(di) { const box = $('days'), card = box.querySelector(`.day[data-day="${di}"]`), first = box.querySelector('.day'); return card ? card.offsetLeft - first.offsetLeft : null; }
+let snapSmooth = false; // Day 탭을 눌러 넘길 때는 옆으로 미끄러지게
+const calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 function snapDays() {
   if (!swipeMode()) return;
-  const x = dayLeft(activeDay); if (x !== null) $('days').scrollLeft = x;
+  const x = dayLeft(activeDay), smooth = snapSmooth && !calm(); snapSmooth = false;
+  if (x !== null) { if (smooth) $('days').scrollTo({ left: x, behavior: 'smooth' }); else $('days').scrollLeft = x; }
 }
 function drawDnav() {
   const n = plan.days.length, c = plan.cities[activeDay];
@@ -489,7 +499,7 @@ $('days').addEventListener('scroll', () => {
     if (di !== activeDay) swipeTo(di);
   }, 120);
 }, { passive: true });
-function openDay(di) { selectDay(di, true); go('day', page === 'home' ? 'push' : 'replace'); }
+function openDay(di) { if (page === 'day') snapSmooth = true; selectDay(di, true); go('day', page === 'home' ? 'push' : 'replace'); }
 function openPage(pg) { if (pg === 'day') { openDay(activeDay); return; } go(pg, 'push'); }
 function goHome() { if (page === 'home') return; const n = (history.state && history.state.n) || 0; if (n > 0) history.go(-n); else go('home', 'replace'); }
 function drawPgbar() {
@@ -514,10 +524,11 @@ $('pgbar').addEventListener('click', e => {
 });
 /* 페이지 아래 다음 단계 버튼: 일정표 만들기 → 예산 확인하기 → 준비물 체크 → 공유하기 */
 document.addEventListener('click', e => { const b = e.target.closest('.nextbtn[data-go]'); if (b) openPage(b.dataset.go); });
+let lastN = 0;
 addEventListener('popstate', e => {
   const st = e.state || {};
   if (st.pg === 'day' && plan.days[st.d]) selectDay(st.d, true);
-  go(st.pg || 'home', 'none');
+  go(st.pg || 'home', 'none', (st.n || 0) < lastN); lastN = st.n || 0;
 });
 MOB.addEventListener('change', () => { drawCard(); if (!MOB.matches) window.scrollTo(0, 0); requestAnimationFrame(snapDays); });
 function selectDay(di, quiet) {
@@ -675,26 +686,33 @@ $('city-chips').addEventListener('click', e => { const b = e.target.closest('[da
 $('city-panel').addEventListener('change', e => {
   if (e.target.id === 'stay-sort') {
     staySort = SORTS[e.target.value] ? e.target.value : 'rating'; drawPanel();
-    if (staySort === 'price' && !L.stayDates(plan, sel)) toast('출발 날짜를 넣으면 가격순으로 정렬돼요');
+    if (staySort === 'price' && !L.stayDates(plan, sel)) toast('체크인 날짜를 넣으면 가격순으로 정렬돼요');
     return;
   }
   const sdt = e.target.dataset.sdt, stt = e.target.dataset.stt;
   if (stt) {
-    const p = clone(); if (!p.stayPick[sel]) return;
-    p.stayPick[sel][stt] = /^\d{2}:\d{2}$/.test(e.target.value) ? e.target.value : '';
-    commitStay(p); toast(`${stt === 'ci' ? '체크인' : '체크아웃'} 시간을 ${p.stayPick[sel][stt] || (stt === 'ci' ? L.STAY_CI : L.STAY_CO)}로 바꿨어요`); return;
+    const p = clone(), v = /^\d{2}:\d{2}$/.test(e.target.value) ? e.target.value : '';
+    p.stayTime[sel] = { ...(p.stayTime[sel] || {}), [stt]: v };
+    if (p.stayPick[sel]) p.stayPick[sel][stt] = v; // 예전 값과 맞춰 둠
+    commitStay(p); toast(`${stt === 'ci' ? '체크인' : '체크아웃'} 시간을 ${L.stayTimes(L.normalizePlan(p, C), sel)[stt]}로 바꿨어요 · 일정표에도 반영했어요`); return;
   }
   if (sdt) {
     const p = clone(), cur = L.stayDates(plan, sel) || {}, v = L.isYmd(e.target.value) ? e.target.value : '';
+    // 출발 날짜 칸은 없앰: 처음 체크인 날짜를 넣으면 그 도시가 일정에서 처음 묵는 날로 Day 1 날짜를 거꾸로 정함 → 다른 도시 날짜도 자동
+    const a = plan.cities.slice(0, -1).indexOf(sel);
+    if (!plan.startDate && sdt === 'in' && v && a >= 0) {
+      p.startDate = L.addDays(v, -a); commitStay(p);
+      const sd = L.stayDates(plan, sel); toast(sd ? `${C[sel].name} 숙박을 ${md(sd.checkIn)} ~ ${md(sd.checkOut)}로 정했어요 · 다른 도시 날짜도 일정에 맞춰 정했어요` : '날짜를 정했어요'); return;
+    }
+    if (!cur.checkIn && sdt === 'out') { toast('체크인 날짜를 먼저 골라 주세요'); drawPanel(); return; }
     let din = sdt === 'in' ? v : cur.checkIn, dout = sdt === 'out' ? v : cur.checkOut;
     if (sdt === 'in' && din && (!dout || dout <= din)) dout = L.addDays(din, Math.max(1, cur.nights || 1)); // 체크인을 옮기면 박수 유지
     if (!din || !dout || dout <= din) { toast('체크아웃은 체크인 다음 날 이후로 골라 주세요'); drawPanel(); return; }
     p.stayDate[sel] = { in: din, out: dout };
+    const auto = L.stayDates({ ...p, stayDate: {} }, sel); // 일정으로 계산한 날짜와 같으면 '직접 정한 날짜'로 두지 않음
+    if (auto && auto.inPlan && auto.checkIn === din && auto.checkOut === dout) delete p.stayDate[sel];
     commitStay(p); toast(`${C[sel].name} 숙박을 ${md(din)} ~ ${md(dout)}로 정했어요`); return;
   }
-  if (e.target.id !== 'f-start') return;
-  const p = clone(); p.startDate = L.isYmd(e.target.value) ? e.target.value : ''; commitStay(p);
-  toast(p.startDate ? `출발 날짜를 ${md(p.startDate)}로 정했어요` : '출발 날짜를 지웠어요');
 });
 $('city-panel').addEventListener('click', e => {
   const ct = e.target.closest('[data-ctab]');
@@ -772,7 +790,7 @@ const days = $('days');
 $('day-tabs').addEventListener('click', e => {
   if (e.target.closest('[data-tab-add]')) { addDay(); return; }
   const t = e.target.closest('[data-tab]'); if (!t) return;
-  if (MOB.matches) openDay(+t.dataset.tab); else selectDay(+t.dataset.tab);
+  if (MOB.matches) openDay(+t.dataset.tab); else { snapSmooth = true; selectDay(+t.dataset.tab); }
 });
 /* 일정표에서 도시 이름을 눌러 바로 바꾸기 */
 days.addEventListener('change', e => {
