@@ -27,3 +27,25 @@ test('TripAdvisor keys look right and belong to the city', () => {
   const geo = { sapporo: 'g298560', kanazawa: 'g298115', tokyo: 'g298184', yokohama: 'g298173', nagoya: 'g298106', kyoto: 'g298564', osaka: 'g298566', kobe: 'g298562', nara: 'g298198', hiroshima: 'g298561', fukuoka: 'g298207', kagoshima: 'g298211', naha: 'g298224' };
   for (const [id, list] of Object.entries(window.JTP_HOTELS)) for (const h of list) if (h.ta) assert.ok(h.ta.startsWith(geo[id] + '-d'), h.name);
 });
+
+test('Booking link searches the English hotel name with dates and 2 guests', () => {
+  const h = window.JTP_HOTELS.osaka.find(x => x.name === '우메다홀릭 호텔');
+  const u = new URL(window.JTP_BOOKING_URL(h, { checkIn: '2027-01-30', checkOut: '2027-02-01' }));
+  assert.equal(u.hostname, 'www.booking.com');
+  assert.equal(u.searchParams.get('ss'), 'Umedaholic Hotel');
+  assert.equal(u.searchParams.get('checkin'), '2027-01-30');
+  assert.equal(u.searchParams.get('checkout'), '2027-02-01');
+  assert.equal(u.searchParams.get('group_adults'), '2');
+  for (const list of Object.values(window.JTP_HOTELS)) for (const x of list) assert.ok(x.en, x.name);
+});
+
+test('Agoda link opens the hotel with dates and 2 guests', () => {
+  const h = window.JTP_HOTELS.osaka.find(x => x.name === '우메다홀릭 호텔');
+  const u = new URL(window.JTP_AGODA_URL(h, { checkIn: '2027-01-30', checkOut: '2027-02-01' }));
+  assert.equal(u.hostname, 'www.agoda.com');
+  assert.equal(u.searchParams.get('hid'), '18456753');
+  assert.equal(u.searchParams.get('checkin'), '2027-01-30');
+  assert.equal(u.searchParams.get('checkout'), '2027-02-01');
+  const all = Object.values(window.JTP_HOTELS).flat();
+  assert.ok(all.filter(x => x.ag > 0).length >= 54);
+});

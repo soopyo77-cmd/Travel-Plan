@@ -214,7 +214,7 @@ function drawCard() {
 }
 
 /* 호텔 실제 요금: /api/rates(Vercel 서버 기능 → Xotelo)에서 날짜별 최저 1박 요금(엔, 1실)을 받아 둠 */
-const RATES = {};
+const RATES = {}, TAX = 1.1;
 /* 숙소 정렬: 작은 선택 메뉴로 별점순·후기순·가격순. data-i는 원래 순서 번호 그대로 */
 const SORTS = { rating: '별점순', reviews: '후기순', price: '가격순' };
 let staySort = 'rating';
@@ -232,19 +232,35 @@ function loadRate(h) {
   RATES[k] = { state: 'loading' };
   fetch(`/api/rates?key=${encodeURIComponent(h.ta)}&in=${sd.checkIn}&out=${sd.checkOut}`)
     .then(r => (r.ok ? r.json() : null))
-    .then(j => { RATES[k] = j && j.min ? { state: 'ok', min: j.min } : { state: 'none' }; })
+    .then(j => {
+      // 보여 줄 사이트: 아고다(호텔 번호가 있을 때) → 부킹닷컴 → 그 밖의 최저가. 누른 가격과 열린 사이트가 같도록
+      // 받아 온 요금은 세금(일본 소비세 10%) 전 금액이라, 예약 사이트 화면과 맞추려고 10%를 더함(부킹닷컴과 비교해 확인)
+      const tax = x => x && { site: x.site, yen: Math.round(x.yen * TAX) };
+      const find = re => j && (j.rates || []).find(x => re.test(x.site));
+      const ag = h.ag && find(/agoda/i), bk = find(/booking/i);
+      RATES[k] = ag ? { state: 'ok', min: tax(ag), via: 'agoda' } : bk ? { state: 'ok', min: tax(bk), via: 'booking' }
+        : j && j.min ? { state: 'ok', min: tax(j.min), via: '' } : { state: 'none' };
+    })
     .catch(() => { RATES[k] = { state: 'none' }; })
     .finally(() => { if (L.stayDates(plan, sel) && rateKey(h, L.stayDates(plan, sel)) === k) drawPanel(); });
 }
+/* 호텔 링크: 요금을 보여 준 사이트(아고다·부킹닷컴)로, 아니면 여기어때(날짜 포함) */
+const VIA = { agoda: '아고다', booking: '부킹닷컴' };
+const viaOf = (h, sd) => { const r = sd && h.ta && RATES[rateKey(h, sd)]; return r && r.state === 'ok' ? r.via : ''; };
+function hotelLink(h, sd) {
+  const v = viaOf(h, sd);
+  return v === 'agoda' ? window.JTP_AGODA_URL(h, sd) : v === 'booking' ? window.JTP_BOOKING_URL(h, sd) : window.JTP_HOTEL_URL(h, sd);
+}
 function priceRow(h, i, sd) {
-  const r = h.ta ? RATES[rateKey(h, sd)] : { state: 'none' }, link = esc(window.JTP_HOTEL_URL(h, sd));
+  const r = h.ta ? RATES[rateKey(h, sd)] : { state: 'none' }, link = esc(hotelLink(h, sd));
   const picked = plan.stayPick[sel] && plan.stayPick[sel].name === h.name;
   let body;
   if (!r || r.state === 'loading') body = '<span class="pr-m">실제 요금 불러오는 중…</span>';
-  else if (r.state === 'ok') body = `<span class="pr-v">1박 <b>${krw(r.min.yen)}</b> <small>${L.fmtYen(r.min.yen)} · ${esc(r.min.site)} · 2인 1실</small></span>
+  else if (r.state === 'ok') body = `<span class="pr-v">1박 <b>${krw(r.min.yen)}</b> <small>${L.fmtYen(r.min.yen)} · ${esc(r.min.site)} · 세금 포함 · 2인 1실</small></span>
         <button class="btn sm pick${picked ? ' on' : ''}" data-act="pick" data-i="${i}" aria-pressed="${picked}">${picked ? '✓ 예산에 반영됨' : '예산에 넣기'}</button>`;
   else body = '<span class="pr-m">요금 정보 없음</span>';
-  return `<div class="prow">${body}<a class="lp" href="${link}" target="_blank" rel="noopener" aria-label="${esc(h.name)} 여기어때에서 이 날짜 요금 보기">여기어때 ↗</a></div>`;
+  const site = VIA[viaOf(h, sd)] || '여기어때';
+  return `<div class="prow">${body}<a class="lp" href="${link}" target="_blank" rel="noopener" aria-label="${esc(h.name)} ${site}에서 이 날짜 요금 보기">${site} ↗</a></div>`;
 }
 /* 숙소 탭: 출발 날짜를 넣으면 이 도시에 묵는 날짜로 호텔 최저가 링크를 만듦 */
 const md = ymd => { const [, m, dd] = ymd.split('-'); const w = '일월화수목금토'[new Date(ymd + 'T00:00:00Z').getUTCDay()]; return `${+m}/${+dd}(${w})`; };
@@ -286,7 +302,7 @@ function drawPanel() {
     <h3 class="hrow">숙소 <select class="sortb" id="stay-sort" aria-label="숙소 정렬">${Object.entries(SORTS).map(([k, t]) => `<option value="${k}"${k === staySort ? ' selected' : ''}>${t}</option>`).join('')}</select></h3>
     <p class="note src2">여기어때 한국인 평점 · 평가 500건 이상 · ${window.JTP_HOTELS_AT} 기준 · <a href="${gmap(c.name + ' 호텔')}" target="_blank" rel="noopener">구글지도에서 숙소 찾기 ↗</a></p>
     ${stayBox(sel)}
-    <ul class="list">${sortedStay(sd).map(({ h, i }) => `<li><div><a class="nm" href="${esc(window.JTP_HOTEL_URL(h, sd))}" target="_blank" rel="noopener">${esc(h.name)} ↗</a><div class="k">${esc(h.area)}</div></div>
+    <ul class="list">${sortedStay(sd).map(({ h, i }) => `<li><div><a class="nm" href="${esc(hotelLink(h, sd))}" target="_blank" rel="noopener">${esc(h.name)} ↗</a><div class="k">${esc(h.area)}</div></div>
       <span class="p"><b class="star">★ ${h.rating.toFixed(1)}</b><small>평가 ${h.reviews.toLocaleString('ko-KR')}건</small></span>
       ${sd ? priceRow(h, i, sd) : ''}
       <button class="ib" data-act="stay" data-i="${i}" aria-label="${esc(h.name)} 일정에 추가">+</button></li>`).join('')}</ul></section>
@@ -295,7 +311,7 @@ function drawPanel() {
     <ul class="list">${(window.JTP_SIGHTS[sel] || []).map((t, i) => `<li><div><a class="nm" href="${gmap(t.name + ' ' + c.ja)}" target="_blank" rel="noopener">${esc(t.name)} ↗</a><div class="k">${esc(t.area)} · ${esc(t.kind)}</div></div>
       <span class="p">${t.yen ? won(t.yen) : '<b class="free">무료</b>'}<small>입장료</small></span>
       <button class="ib" data-act="sight" data-i="${i}" aria-label="${esc(t.name)} 일정에 추가">+</button></li>`).join('')}</ul></section></div>
-    <p class="note">+ 를 누르면 이 도시의 일정에 추가돼요. 이름을 누르면 구글지도(숙소는 여기어때)로 이동해요. 음식 금액과 입장료는 대략적인 금액이라 바뀔 수 있어요.</p>`;
+    <p class="note">+ 를 누르면 이 도시의 일정에 추가돼요. 이름을 누르면 구글지도(숙소는 요금이 나온 아고다·부킹닷컴, 없으면 여기어때)로 이동해요. 음식 금액과 입장료는 대략적인 금액이라 바뀔 수 있어요.</p>`;
 }
 
 /* ---------- 예산 ---------- */
