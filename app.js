@@ -980,7 +980,7 @@ $('aiplan').addEventListener('submit', async e => {
 
 function summaryText() {
   const rows = budgetOf(), total = rows.reduce((a, r) => a + r.yen, 0);
-  const lines = [`🗾 타비플랜 · 일본 여행 ${plan.days.length - 1}박 ${plan.days.length}일 (금액은 1인 기준)`, `도시: ${L.stopsOf(plan).map(s => `${C[s.city].name} ${s.days}일`).join(' → ') || '-'}`, `1인 예산: ${krw(total)} · 100엔=${(plan.rate * 100).toFixed(1)}원`, ''];
+  const lines = [`🗾 토코토코(とことこ) · 일본 여행 ${plan.days.length - 1}박 ${plan.days.length}일 (금액은 1인 기준)`, `도시: ${L.stopsOf(plan).map(s => `${C[s.city].name} ${s.days}일`).join(' → ') || '-'}`, `1인 예산: ${krw(total)} · 100엔=${(plan.rate * 100).toFixed(1)}원`, ''];
   plan.days.forEach((items, i) => {
     lines.push(`[Day ${i + 1}${plan.cities[i] ? ' · ' + C[plan.cities[i]].name : ''}]`);
     items.forEach(it => lines.push(`- ${it.time ? it.time + ' ' : ''}${it.title}`));

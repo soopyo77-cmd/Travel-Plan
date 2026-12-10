@@ -597,10 +597,11 @@ a.ext.web::before,.prow .lp::before{-webkit-mask-image:var(--ic-web);mask-image:
 a.ext:hover,.prow .lp:hover{background:var(--acc);color:#fff}
 .hrow{align-items:center}
 
-/* 로고(2026-12-10 사용자 요청: 일본어 섞기): 파란 네모 안 "旅" + 타비플랜 + 작은 たびプラン */
+/* 로고(2026-12-10 사용자 요청): 파란 네모 안 "旅" + とことこ + 옆에 작은 회색 "토코토코" */
 h1.logo{display:flex;align-items:center;gap:.28em;flex-wrap:wrap;font-family:"Jua","Pretendard Variable",sans-serif;font-weight:400;letter-spacing:-.01em}
-h1.logo .tabi{display:inline-grid;place-items:center;width:1.12em;height:1.12em;border-radius:.28em;background:var(--acc);color:#fff;font-size:.82em;font-weight:700;letter-spacing:0;font-family:"Hachi Maru Pop","Hiragino Maru Gothic ProN",sans-serif;box-shadow:0 4px 14px rgb(49 130 246/.35);transform:rotate(-6deg)}
-h1.logo small{font-family:"Hachi Maru Pop","Hiragino Maru Gothic ProN",sans-serif;font-size:.34em;font-weight:400;color:var(--mut);letter-spacing:.04em;align-self:flex-end;margin:0 0 .45em .15em}
+h1.logo .tabi{display:inline-grid;place-items:center;width:1.12em;height:1.12em;border-radius:.28em;background:var(--acc);color:#fff;font-size:.82em;font-weight:700;letter-spacing:0;font-family:"Mochiy Pop One","Hiragino Maru Gothic ProN",sans-serif;box-shadow:0 4px 14px rgb(49 130 246/.35);transform:rotate(-6deg)}
+h1.logo .jp{font-family:"Mochiy Pop One","Hiragino Maru Gothic ProN",sans-serif;letter-spacing:.02em}
+h1.logo small{font-family:"Jua",sans-serif;font-size:.32em;font-weight:400;color:var(--mut);letter-spacing:.04em;align-self:flex-end;margin:0 0 .45em .15em}
 /* 처음 들어올 때 박스들이 차례로 떠오름(2026-12-10 사용자 요청, PC·휴대폰). body.intro는 app.js가 1.6초 뒤 뺌 */
 @keyframes intro{from{opacity:0;transform:translateY(22px) scale(.98)}to{opacity:1;transform:none}}
 @keyframes tabipop{0%{opacity:0;transform:rotate(-40deg) scale(.3)}70%{transform:rotate(4deg) scale(1.08)}100%{opacity:1;transform:rotate(-6deg)}}
