@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@400;600;800&display=swap">
 <link rel="stylesheet" href="app.css">
 </head>
-<body>
+<body data-pg="home">
 <header class="band top">
   <div class="wrap head">
     <div>
@@ -20,6 +20,8 @@
     <div class="kpis" id="kpis"></div>
   </div>
 </header>
+<!-- 휴대폰: 지도 첫 화면 밖의 페이지(Day·예산·준비물) 위에 붙는 막대 -->
+<nav class="pgbar" id="pgbar" aria-label="페이지 이동"></nav>
 
 <main>
   <section class="band" id="explore">
@@ -41,6 +43,11 @@
       </div>
       </div>
       <div class="chips" id="city-chips" aria-label="도시 목록"></div>
+      <div class="pgnav" id="pgnav">
+        <p class="note">Day를 누르면 그날 일정·대표음식·숙소 페이지가 열려요.</p>
+        <button class="pgbtn" data-go="budget"><b>예산 · 환전</b><span id="pgn-bud"></span></button>
+        <button class="pgbtn" data-go="prep"><b>준비물 · 공유</b><span id="pgn-chk"></span></button>
+      </div>
       <div class="below">
         <aside class="panel" id="city-panel" aria-live="polite"></aside>
       </div>

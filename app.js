@@ -211,7 +211,7 @@ function drawCard() {
   $('m-card').innerHTML = `<b>${c.name} <small>${esc(p.ko)}</small></b>
     <span class="mc-sub">1인 하루 약 ${won(per)}</span>
     <div class="mc-btns">${dayList(city) ? `<span class="mc-in">${dayList(city)}</span>` : ''}
-    <button class="btn sm" data-act="more">대표음식·숙소 보기 ↓</button></div>`;
+    <button class="btn sm" data-act="more">${!MOB.matches ? '대표음식·숙소 보기 ↓' : dayOfSel() >= 0 ? `Day ${dayOfSel() + 1} 일정·숙소 보기 →` : '대표음식·숙소 보기 →'}</button></div>`;
 }
 
 /* 호텔 실제 요금: /api/rates(Vercel 서버 기능 → Xotelo)에서 날짜별 최저 1박 요금(엔, 1실)을 받아 둠 */
@@ -432,7 +432,7 @@ function drawDays() {
     <div class="tl">${rows}</div>
     <form class="addrow" data-add="${di}"><input placeholder="일정 추가 (예: 13:00 라멘 1200엔)" maxlength="120" aria-label="Day ${di + 1} 일정 추가"><button class="btn">추가</button></form></div>`;
   }).join('') + `<button class="btn adday" id="add-day">+ Day 추가</button>`;
-  drawTabs();
+  drawTabs(); snapDays();
 }
 /* 지도 위 Day 탭: 고르고 바로 지도에서 도시 선택 */
 function drawTabs() {
@@ -443,7 +443,82 @@ function drawTabs() {
   }).join('') + `<button class="dtab add" data-tab-add aria-label="Day 추가">+</button>`;
   const a = box.querySelector('.dtab.on');
   if (a) { const l = a.offsetLeft - box.offsetLeft, r = l + a.offsetWidth; if (l < box.scrollLeft || r > box.scrollLeft + box.clientWidth) box.scrollLeft = l - 12; }
+  drawPgbar();
 }
+
+/* ---------- 휴대폰 페이지 나누기 (1023px 이하) ----------
+   home: 머리말 + Day 탭 + 지도 + 도시 칩 + 예산·준비물 버튼
+   day: 그날 일정표 + 도시 정보(대표음식·숙소·관광지), budget: 예산, prep: 준비물·공유, city: 일정에 없는 도시 정보
+   휴대폰 뒤로 가기 버튼으로 지도에 돌아오도록 history에 기록. PC에서는 body[data-pg]를 CSS가 무시함 */
+const MOB = matchMedia('(max-width:1023px)');
+let page = 'home';
+const PG_TITLE = { budget: '예산 · 환전', prep: '준비물 · 공유' };
+const dayOfSel = () => plan.cities[activeDay] === sel ? activeDay : plan.cities.indexOf(sel);
+function go(pg, how) {
+  const was = page; page = pg; document.body.dataset.pg = pg;
+  const st = { pg, d: activeDay };
+  if (how === 'push') history.pushState(st, ''); else if (how === 'replace') history.replaceState(st, '');
+  drawPgbar(); drawCard(); snapDays();
+  if (MOB.matches && (was !== pg || pg === 'day')) window.scrollTo(0, 0);
+  if (pg === 'home' && was !== 'home') { drawMap(true); requestAnimationFrame(() => setVB(vb)); } // 숨겨졌던 지도 크기 다시 맞춤
+}
+/* Day 페이지: 일정표를 옆으로 밀어 하루씩 (scroll-snap). 멈춘 카드가 그날이 됨 */
+function snapDays() {
+  if (page !== 'day' || !MOB.matches) return;
+  const box = $('days'), card = box.querySelector(`.day[data-day="${activeDay}"]`), first = box.querySelector('.day');
+  if (card) box.scrollLeft = card.offsetLeft - first.offsetLeft;
+}
+function swipeTo(di) {
+  activeDay = di; const c = plan.cities[di];
+  if (c) { sel = c; selPref = C[c].pref; }
+  $('days').querySelectorAll('.day').forEach(d => d.classList.toggle('active', +d.dataset.day === di));
+  drawPanel(); drawPgbar(); drawTabs();
+  history.replaceState({ pg: 'day', d: di }, '');
+}
+let swT;
+$('days').addEventListener('scroll', () => {
+  if (page !== 'day' || !MOB.matches) return;
+  clearTimeout(swT);
+  swT = setTimeout(() => {
+    const box = $('days'), x0 = box.getBoundingClientRect().left + parseFloat(getComputedStyle(box).paddingLeft);
+    let di = activeDay, best = Infinity;
+    box.querySelectorAll('.day').forEach(d => { const g = Math.abs(d.getBoundingClientRect().left - x0); if (g < best) { best = g; di = +d.dataset.day; } });
+    if (di !== activeDay) swipeTo(di);
+  }, 120);
+}, { passive: true });
+function openDay(di) { selectDay(di, true); go('day', page === 'home' ? 'push' : 'replace'); }
+function openPage(pg) { go(pg, page === 'home' ? 'push' : 'replace'); }
+function goHome() { if (page === 'home') return; if (history.state && history.state.pg && history.state.pg !== 'home') history.back(); else go('home', 'replace'); }
+function drawPgbar() {
+  const bar = $('pgbar'); if (!bar) return;
+  if (page === 'home') { bar.innerHTML = ''; return; }
+  const c = page === 'day' ? plan.cities[activeDay] : sel;
+  const title = page === 'day' ? `Day ${activeDay + 1}<small>${c ? C[c].name : '도시 미정'}</small>` : PG_TITLE[page] || `${C[sel].name}<small>일정에 없는 도시</small>`;
+  const tabs = page !== 'day' ? '' : `<div class="dtabs pgtabs" role="tablist" aria-label="다른 Day 보기">${plan.days.map((_, di) => {
+    const on = di === activeDay, cc = plan.cities[di];
+    return `<button class="dtab${on ? ' on' : ''}" role="tab" aria-selected="${on}" data-tab="${di}"><b>Day ${di + 1}</b><span>${cc ? C[cc].name : '미정'}</span></button>`;
+  }).join('')}<button class="dtab add" data-tab-add aria-label="Day 추가">+</button></div>`;
+  bar.innerHTML = `<div class="pgtop"><button class="pgback" data-back>← 지도</button><b class="pgtitle">${title}</b></div>${tabs}`;
+  const a = bar.querySelector('.dtab.on'), box = a && a.parentElement;
+  if (a && (a.offsetLeft + a.offsetWidth > box.clientWidth)) box.scrollLeft = a.offsetLeft - 12;
+}
+function drawPgnav() {
+  const total = budgetRows.reduce((a, r) => a + r.yen, 0), list = plan.checklist;
+  $('pgn-bud').textContent = total ? `1인 ${krw(total)}` : '';
+  $('pgn-chk').textContent = list.length ? `${list.length}개 중 ${list.filter(c => c.done).length}개 준비` : '';
+}
+$('pgbar').addEventListener('click', e => {
+  if (e.target.closest('[data-back]')) { goHome(); return; }
+  if (e.target.closest('[data-tab-add]')) { addDay(); return; }
+  const t = e.target.closest('[data-tab]'); if (t) openDay(+t.dataset.tab);
+});
+$('pgnav').addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) openPage(b.dataset.go); });
+addEventListener('popstate', e => {
+  const st = e.state || {};
+  if (st.pg === 'day' && plan.days[st.d]) selectDay(st.d, true);
+  go(st.pg || 'home', 'none');
+});
+MOB.addEventListener('change', () => { drawCard(); if (!MOB.matches) window.scrollTo(0, 0); });
 function selectDay(di, quiet) {
   activeDay = di; const c = plan.cities[di];
   if (c) { sel = c; selPref = C[c].pref; glideUntil = performance.now() + 700; }
@@ -467,7 +542,7 @@ function render() {
   $('f-rate').value = +(plan.rate * 100).toFixed(1); rateLabel();
 $('f-flight').value = plan.flightKrw ? comma(plan.flightKrw) : '';
   $('sum-line').textContent = isSample ? '예시 계획(오사카·교토 4박 5일)이 열려 있어요. 지도에서 도시를 고르면 선택한 Day의 도시가 바뀌어요. 또는 "새 계획으로 시작"을 눌러 바꿔 보세요.' : '일정표에서 Day를 고르고 지도에서 도시를 누르면, 그 날의 도시와 예산이 자동으로 바뀌어요.';
-  drawMap(); drawPanel(); drawBudget(); drawDays(); drawCheck();
+  drawMap(); drawPanel(); drawBudget(); drawDays(); drawCheck(); drawPgnav();
 }
 
 /* ---------- 이벤트 ---------- */
@@ -572,7 +647,10 @@ $('z-fit').addEventListener('click', () => zoomToPref(selPref));
 $('m-card').addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   if (b.dataset.act === 'go-city') { pickCity(b.dataset.city); return; }
-  if (b.dataset.act === 'more') { $('city-panel').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+  if (b.dataset.act === 'more') {
+    if (MOB.matches) { const di = dayOfSel(); if (di >= 0) openDay(di); else openPage('city'); return; }
+    $('city-panel').scrollIntoView({ behavior: 'smooth', block: 'start' }); return;
+  }
 });
 $('city-chips').addEventListener('click', e => { const b = e.target.closest('[data-city]'); if (b) pickCity(b.dataset.city); });
 
@@ -679,7 +757,8 @@ $('btable').addEventListener('change', e => {
 const days = $('days');
 $('day-tabs').addEventListener('click', e => {
   if (e.target.closest('[data-tab-add]')) { addDay(); return; }
-  const t = e.target.closest('[data-tab]'); if (t) selectDay(+t.dataset.tab);
+  const t = e.target.closest('[data-tab]'); if (!t) return;
+  if (MOB.matches) openDay(+t.dataset.tab); else selectDay(+t.dataset.tab);
 });
 /* 일정표에서 도시 이름을 눌러 바로 바꾸기 */
 days.addEventListener('change', e => {
@@ -845,14 +924,15 @@ $('sh-load').addEventListener('click', async () => {
   const v = $('sh-in').value; if (!v.trim()) { toast('코드를 먼저 붙여 넣어 주세요'); return; }
   if (!/JP1\./.test(v) && /JD1\./.test(v)) { toast('이건 디자인 코드예요. 오른쪽 아래 "디자인 설정" 맨 아래 칸에 붙여 넣어 주세요'); return; }
   let p; try { p = await L.decodePlan(v, C); } catch (e) { toast(e.message + '. 코드 전체가 복사됐는지 확인해 주세요.'); return; }
-  if (await ask('지금 계획을 받은 계획으로 바꿀까요? 지금 계획은 사라져요.')) { commit(p); $('sh-in').value = ''; activeDay = 0; sel = plan.cities[0] || sel; selPref = C[sel].pref; render(); toast('계획을 불러왔어요'); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+  if (await ask('지금 계획을 받은 계획으로 바꿀까요? 지금 계획은 사라져요.')) { commit(p); $('sh-in').value = ''; activeDay = 0; sel = plan.cities[0] || sel; selPref = C[sel].pref; render(); goHome(); toast('계획을 불러왔어요'); window.scrollTo({ top: 0, behavior: 'smooth' }); }
 });
 $('sh-reset').addEventListener('click', async () => {
-  if (await ask('일정을 비우고 새로 시작할까요? (환율·준비물은 유지)')) { const p = clone(); p.days = [[]]; p.cities = [sel]; p.overrides = {}; activeDay = 0; commit(p); }
+  if (await ask('일정을 비우고 새로 시작할까요? (환율·준비물은 유지)')) { const p = clone(); p.days = [[]]; p.cities = [sel]; p.overrides = {}; activeDay = 0; commit(p); goHome(); }
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('dialog').hidden) $('d-no').click(); });
 
 plan = load();
+history.replaceState({ pg: 'home', d: 0 }, '');
 if (plan.cities[0]) { sel = plan.cities[0]; selPref = C[sel].pref; }
 render();
 loadLiveRate();
