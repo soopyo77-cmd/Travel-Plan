@@ -271,11 +271,14 @@ function stayBox(id) {
     : `${md(sd.checkIn)} ~ ${md(sd.checkOut)} · ${sd.nights}박 · 2인 1실 기준${sd.custom ? ' · 직접 정한 날짜 <button type="button" class="lnk" data-act="stay-auto">일정에 맞추기</button>' : sd.inPlan ? '' : ' (일정에 이 도시 숙박이 없어 출발일 1박으로 찾아요)'}`;
   const pk = plan.stayPick[id];
   const pmsg = pk ? `<p class="note pk">예산 반영 중: <b>${esc(pk.name)}</b> 1박 ${krw(pk.yen)} (1인 ${krw(pk.yen / 2)}) <button type="button" class="lnk" data-act="unpick">해제</button></p>` : '';
-  const times = pk ? `<div class="srow"><label>체크인 시간<input type="time" data-stt="ci" value="${esc(pk.ci || L.STAY_CI)}"></label><label>체크아웃 시간<input type="time" data-stt="co" value="${esc(pk.co || L.STAY_CO)}"></label></div>
-    <p class="note">고른 호텔의 체크인·체크아웃이 일정표에 자동으로 들어가요. 시간은 일본 호텔의 보통 시간이라 예약 확인서와 다르면 고쳐 주세요.</p>` : '';
+  // 날짜 칸 바로 옆에 시간 칸 (호텔을 골랐을 때만): [체크인 날짜][체크인 시간] / [체크아웃 날짜][체크아웃 시간]
+  const dIn = `<label>체크인 날짜<input type="date" data-sdt="in" value="${sd ? sd.checkIn : ''}"></label>`, dOut = `<label>체크아웃 날짜<input type="date" data-sdt="out" value="${sd ? sd.checkOut : ''}"></label>`;
+  const tIn = `<label>체크인 시간<input type="time" data-stt="ci" value="${esc(pk ? pk.ci || L.STAY_CI : '')}"></label>`, tOut = `<label>체크아웃 시간<input type="time" data-stt="co" value="${esc(pk ? pk.co || L.STAY_CO : '')}"></label>`;
+  const rows = pk ? `<div class="srow">${dIn}${tIn}</div><div class="srow">${dOut}${tOut}</div>` : `<div class="srow">${dIn}${dOut}</div>`;
+  const tnote = pk ? '<p class="note">고른 호텔의 체크인·체크아웃이 일정표에 자동으로 들어가요. 시간은 일본 호텔의 보통 시간이라 예약 확인서와 다르면 고쳐 주세요.</p>' : '';
   return `<div class="stayd">${pmsg}<label>출발 날짜 (Day 1) <input type="date" id="f-start" value="${esc(plan.startDate)}"></label>
-    <div class="srow"><label>체크인 날짜<input type="date" data-sdt="in" value="${sd ? sd.checkIn : ''}"></label><label>체크아웃 날짜<input type="date" data-sdt="out" value="${sd ? sd.checkOut : ''}"></label></div>
-    <p class="note">${msg}</p>${times}</div>`;
+    ${rows}
+    <p class="note">${msg}</p>${tnote}</div>`;
 }
 /* 고른 호텔 체크인·체크아웃을 일정표에 다시 넣고 저장 */
 const commitStay = p => commit(L.syncStays(L.normalizePlan(p, C)));
