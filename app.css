@@ -84,9 +84,6 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 .empty{color:var(--mut);font-size:calc(14px*var(--fz));padding:12px;border:1px dashed var(--line);border-radius:calc(12px*var(--rad));margin:0}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:calc(18px*var(--rad));padding:clamp(16px,2.4vw,28px)}
 .panel h2{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.panel h2 small{font-size:calc(16px*var(--fz));color:var(--mut);font-weight:600}
-.daily{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin:14px 0}
-.daily div{background:var(--bg);border-radius:calc(10px*var(--rad));padding:8px 10px}.daily div>span:not(.mny){font-size:calc(12px*var(--fz));color:var(--mut);display:block}
-.daily b{white-space:nowrap;font-variant-numeric:tabular-nums}
 .addcity{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 6px}
 .list{list-style:none;padding:0;margin:0 0 6px}
 .list li{display:flex;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
@@ -110,7 +107,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 .list a.nm{font-weight:700;color:var(--ink);text-decoration:none}.list a.nm:hover{text-decoration:underline}
 .hrow{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.ext{font-size:calc(13px*var(--fz));font-weight:600;color:var(--mut)}
 .mny{display:inline-flex;flex-wrap:wrap;align-items:baseline;justify-content:flex-end;column-gap:6px;white-space:nowrap;font-variant-numeric:tabular-nums}.mny small{font-size:.78em;color:var(--mut);font-weight:500}
-.daily .mny{justify-content:flex-start}.kpi b small{font-size:.45em;color:var(--mut);font-weight:600;margin-left:8px}
+.kpi b small{font-size:.45em;color:var(--mut);font-weight:600;margin-left:8px}
 .star{font-variant-numeric:tabular-nums}.src2{margin-top:-4px}
 .tier{font-size:calc(12px*var(--fz));padding:1px 8px;border-radius:999px;background:var(--bg);border:1px solid var(--line);margin-right:4px}
 .bud{grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);align-items:center}

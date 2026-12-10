@@ -289,16 +289,11 @@ function drawPanel() {
       <p class="note">지도에서 진하게 칠해진 현이 정보가 있는 도시예요.</p>`;
     return;
   }
-  const c = C[sel], d = c.daily, sd = L.stayDates(plan, sel), night = L.nightYen(plan, sel, c), pick = plan.stayPick[sel];
+  const c = C[sel], sd = L.stayDates(plan, sel);
   if (sd) hotelsOf(sel).forEach(loadRate);
-  const per = d.food + d.transport + d.sights;
-  const cell = (k, y) => `<div><span>${k}</span>${won(y)}</div>`;
   $('city-panel').innerHTML = `
     <h2>${c.name} <small>${c.ja}</small></h2>
     <p class="note tip">${esc(c.tip)}</p>
-    <h3>하루 예상 경비</h3>
-    <div class="daily">${cell(pick ? '숙박 (고른 호텔, 1인)' : '숙박 (1박, 2인 1실 기준)', night / 2)}${cell('식비 (1인)', d.food)}${cell('교통 (1인)', d.transport)}${cell('관광 (1인)', d.sights)}${cell('하루 합계*', per + night / 2)}</div>
-    <p class="note">* 모든 금액은 1인 기준이에요. 숙박은 2인 1실 방값을 나눈 금액이고, 대략적인 추정치예요.</p>
     <div class="ctabs" role="tablist" aria-label="보기 선택">${[['eat', '대표음식'], ['stay', '숙소'], ['sight', '관광지']].map(([k, t]) => `<button role="tab" data-ctab="${k}" aria-selected="${colTab === k}"${colTab === k ? ' class="on"' : ''}>${t}</button>`).join('')}</div>
     <div class="cols3" data-show="${colTab}"><section class="col" data-col="eat">
     <h3 class="hrow">대표음식 <a class="ext" href="${gmap(c.name + ' 맛집')}" target="_blank" rel="noopener">구글지도에서 맛집 찾기 ↗</a></h3>
