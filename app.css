@@ -137,6 +137,8 @@ body.dragging-item{cursor:grabbing;user-select:none;-webkit-user-select:none}
 .item .tt{font-weight:600;align-self:center;overflow-wrap:anywhere}
 .item .meta{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:calc(13px*var(--fz));color:var(--mut)}
 .item .meta select{min-height:36px;padding:3px 6px;font-size:calc(14px*var(--fz))}.item .meta .sp{flex:1}
+.aiplan{display:flex;gap:8px;margin:4px 0 0}.aiplan input{flex:1;min-width:0}.aiplan .btn{white-space:nowrap}
+@media (max-width:560px){.aiplan{flex-direction:column}}
 .addrow{display:flex;gap:6px;margin-top:8px}.addrow input{flex:1;min-width:0}
 .day .addrow input{min-height:38px;padding:6px 9px;font-size:calc(15px*var(--fz))}.day .addrow .btn{min-height:38px}
 .progress{height:10px;background:var(--line);border-radius:99px;overflow:hidden}.progress span{display:block;height:100%;background:var(--ind);transition:width .3s}

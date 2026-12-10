@@ -775,6 +775,33 @@ $('checklist').addEventListener('click', e => {
 });
 $('chk-add').addEventListener('submit', e => { e.preventDefault(); const t = $('chk-text').value.trim(); if (!t) return; const p = clone(); p.checklist.push({ id: L.uid(), group: $('chk-group').value, text: t, done: false }); commit(p); $('chk-text').value = ''; $('chk-text').focus(); });
 
+/* AI로 일정 채우기: /api/plan(Claude) → 안 되면 무료 자동 채우기(autoplan.js) */
+$('aiplan').addEventListener('submit', async e => {
+  e.preventDefault();
+  const btn = $('ai-go');
+  if (btn.disabled) return;
+  if (!plan.cities.some(Boolean)) { toast('먼저 Day별 도시를 골라 주세요'); return; }
+  const count = plan.days.reduce((a, d) => a + d.length, 0);
+  if (count && !(await ask(`지금 일정 ${count}개를 지우고 새로 채울까요?`))) return;
+  const label = btn.textContent; btn.disabled = true; btn.textContent = '일정 짜는 중…';
+  const cities = plan.cities.map(c => c || plan.cities.find(Boolean));
+  let days = null, why = '';
+  try {
+    const ac = new AbortController(); const t = setTimeout(() => ac.abort(), 55000);
+    const r = await fetch('/api/plan', { method: 'POST', signal: ac.signal, headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ cities, startDate: plan.startDate || '', wish: $('ai-wish').value }) }).finally(() => clearTimeout(t));
+    const j = await r.json().catch(() => ({}));
+    if (r.ok && Array.isArray(j.days) && j.days.some(d => d.length)) days = j.days;
+    else why = j.error === 'nokey' ? 'AI 키가 아직 등록되지 않아' : 'AI가 응답하지 않아';
+  } catch (err) { why = 'AI에 연결하지 못해'; }
+  const p = clone();
+  const filled = days || window.JTP_AUTO.ruleDays({ ...p, cities }, C, window.JTP_SIGHTS);
+  p.days = p.days.map((_, di) => L.sortDay((filled[di] || []).map(x => ({ id: L.uid(), time: x.time, title: x.title, note: '', yen: x.yen || 0, qty: 1 }))));
+  btn.disabled = false; btn.textContent = label;
+  commit(p);
+  toast(days ? 'AI가 일정을 채웠어요. 꾹 눌러 옮기거나 ✕로 지울 수 있어요' : `${why} 무료 자동 채우기로 만들었어요`);
+});
+
 function summaryText() {
   const rows = budgetOf(), total = rows.reduce((a, r) => a + r.yen, 0);
   const lines = [`🗾 일본 여행 ${plan.days.length - 1}박 ${plan.days.length}일 (금액은 1인 기준)`, `도시: ${L.stopsOf(plan).map(s => `${C[s.city].name} ${s.days}일`).join(' → ') || '-'}`, `1인 예산: ${krw(total)} · 100엔=${(plan.rate * 100).toFixed(1)}원`, (c => `환전: 현금 ${L.fmtYen(c.cash)}(약 ${krw(c.cash)}) · IC카드 ${L.fmtYen(c.ic)} · 카드 ${L.fmtYen(c.card)}`)(L.cashPlan(plan, rows)), ''];

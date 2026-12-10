@@ -11,7 +11,7 @@
 - 스크린샷이나 임시 스크립트는 프로젝트 밖(scratchpad)에 둔다. 루트의 `/*.png`는 .gitignore에 들어 있다.
 
 ## 구조 (빌드 없는 순수 JS 정적 페이지)
-불러오는 순서: data.js → hotels.js → sights.js → design.js → map.js → prefectures.js → logic.js → sortable.js → app.js → design-ui.js
+불러오는 순서: data.js → hotels.js → sights.js → design.js → map.js → prefectures.js → logic.js → autoplan.js → sortable.js → app.js → design-ui.js
 
 - `data.js`: 도시 13곳(JTP_CITIES). 이름, 현 코드, 좌표, 이름표 위치, 하루 경비(엔), 팁, 대표음식(eats)
 - `hotels.js`: 도시별 숙소. 여기어때 평점, 평가 수(500건 이상), 링크
@@ -20,6 +20,8 @@
 - `map.js`, `prefectures.js`: SVG 일본 지도, 이름표 배치
 - `app.js`: 화면 그리기와 이벤트 처리
 - `api/rates.js`: Vercel 서버 기능. Xotelo(트립어드바이저 기반, 무료·키 없음, 비공식)에서 호텔 1박 요금(엔, 1실)을 받아 줌. 브라우저에서 바로 부르면 CORS로 막힘
+- `autoplan.js`: 일정 자동 작성. `ruleDays`(무료 규칙 기반: 도착→점심→관광→저녁, 이동일·귀국일 처리), `cleanDays`(AI 응답 정리)
+- `api/plan.js`: Vercel 서버 기능. "AI로 일정 채우기" 버튼이 부름. Claude Haiku 5.5(`PLAN_MODEL`로 바꿀 수 있음)에 JSON 스키마로 일정을 받음. 키(`ANTHROPIC_API_KEY`, Vercel 환경변수)가 없거나 실패하면 화면이 무료 `ruleDays`로 대신 채움. 다른 사이트에서 온 요청(origin)은 막고 최대 14일
 - `design.js`, `design-ui.js`: 디자인 설정 패널(JD1. 코드)
 - 저장: localStorage `jtp.plan.v1`(계획), `jtp.design.v1`(디자인)
 
@@ -35,13 +37,13 @@
   - 그래프 강조는 눌렀을 때만 된다(터치로 스크롤할 때는 강조하지 않는다).
 
 ## 테스트와 확인
-- 단위 테스트: `node --test test/*.mjs` (현재 39개 통과)
+- 단위 테스트: `node --test test/*.mjs` (현재 44개 통과)
 - 화면 확인: Playwright로 390px(모바일)과 1280px(PC)에서 콘솔 오류가 없는지, 가로로 넘치지 않는지 본다. 스크립트는 scratchpad에 두고, scratchpad 폴더에서 실행한다.
 - 이 작업 환경에서는 환율 API 접속이 막혀 있다. 테스트할 때는 응답을 가짜로 만들어 쓴다.
 
 ## 남은 할 일 / 사용자 결정 대기
 1. 항공권 사진 스캔으로 출발·도착 시간 자동 입력: Anthropic API 키(`ANTHROPIC_API_KEY`, Vercel 환경변수)가 필요하다. Vercel 서버 기능(`api/`)으로 만든다.
-2. "AI로 일정표 만들기" 버튼: 1번과 같은 키를 쓴다.
+2. "AI로 일정표 만들기" 버튼: 2026-12-10 만듦(저렴형 Haiku + 무료 대체). 사용자가 Vercel에 `ANTHROPIC_API_KEY`를 등록해야 AI로 동작한다.
 3. 맛집, 숙소, 관광지 목록을 매일 자동 갱신: Google Places API 키가 필요하다(사용자가 아직 정하지 않음).
 4. 호텔을 고르면 숙박비에 반영: 가격 데이터가 없다. 도시 평균을 미리 채우고 사용자가 고치는 입력 방식을 제안해 둔 상태다.
    - 2026-12-10: 숙소 탭에서 출발 날짜를 넣으면 호텔별 실제 최저 1박 요금을 /api/rates로 불러와 보여 주고, "예산에 넣기"를 누르면 plan.stayPick[도시]에 저장돼 숙박비가 도시 평균 대신 그 요금으로 계산된다. hotels.js의 `ta`(트립어드바이저 키)가 없는 6곳은 요금 없이 링크만.

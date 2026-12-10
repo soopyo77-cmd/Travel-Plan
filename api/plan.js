@@ -1,0 +1,109 @@
+/* AI 일정표: Claude(Anthropic API)가 Day별 일정을 써 줌.
+   키(ANTHROPIC_API_KEY)는 Vercel 환경변수에만 두고 브라우저에는 보내지 않음.
+   POST /api/plan  { cities: ['osaka','osaka','kyoto'], startDate: '2027-01-20', wish: '맛집 위주' }
+   → { days: [[{time,title,yen}], ...] }
+   키가 없으면 503 { error: 'nokey' } → 화면에서 무료 자동 채우기로 대신함 */
+const C = require('../data.js');
+const S = require('../sights.js');
+const { cleanDays } = require('../autoplan.js');
+
+const MODEL = process.env.PLAN_MODEL || 'claude-haiku-5-5'; // 저렴형. 1회 약 5원
+const MAX_DAYS = 14;
+const YMD = /^\d{4}-\d{2}-\d{2}$/;
+const WD = ['일', '월', '화', '수', '목', '금', '토'];
+
+const SCHEMA = {
+  type: 'object', additionalProperties: false, required: ['days'],
+  properties: {
+    days: {
+      type: 'array',
+      items: {
+        type: 'object', additionalProperties: false, required: ['items'],
+        properties: {
+          items: {
+            type: 'array',
+            items: {
+              type: 'object', additionalProperties: false, required: ['time', 'title', 'yen'],
+              properties: { time: { type: 'string' }, title: { type: 'string' }, yen: { type: 'integer' } },
+            },
+          },
+        },
+      },
+    },
+  },
+};
+
+function buildPrompt(cities, startDate, wish) {
+  const used = [...new Set(cities)];
+  const info = used.map(id => {
+    const c = C[id];
+    const eats = c.eats.map(e => `${e.name} · ${e.area} (${e.yen}엔)`).join(', ');
+    const sights = (S[id] || []).map(s => `${s.name} · ${s.area} (${s.yen ? s.yen + '엔' : '무료'})`).join(', ');
+    return `- ${c.name}: 관광지 ${sights} / 대표음식 ${eats} / 팁 ${c.tip}`;
+  }).join('\n');
+  const days = cities.map((id, i) => {
+    let date = '';
+    if (startDate) { const d = new Date(startDate + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + i); date = ` (${d.toISOString().slice(5, 10)} ${WD[d.getUTCDay()]})`; }
+    return `Day ${i + 1}${date}: ${C[id].name}`;
+  }).join('\n');
+  return `일본 여행 일정표를 Day별로 짜 주세요.
+
+[날짜별 도시]
+${days}
+
+[도시 정보: 이 목록을 우선 쓰고, 필요하면 그 도시의 유명한 곳을 더해도 됩니다]
+${info}
+${wish ? `\n[여행자 요청]\n${wish}\n` : ''}
+[규칙]
+- Day 1은 오전에 도착, 마지막 Day는 오후에 공항으로 이동해 귀국합니다(여행이 하루면 도착만).
+- 도시가 바뀌는 날은 아침에 이동 항목을 넣습니다.
+- 하루 4~6개 항목: 오전 관광, 점심, 오후 관광, 저녁. 같은 동네끼리 묶어 이동을 줄입니다.
+- 같은 관광지·음식은 여행 중 한 번만.
+- time은 "HH:00" 24시간 형식. title은 "이름 · 동네" 형태의 짧은 한국어(40자 이내), 식사는 "점심 "·"저녁 "으로 시작.
+- yen은 1인 예상 금액(입장료·식사비, 무료면 0).
+- days 배열 길이는 정확히 ${cities.length}개.`;
+}
+
+module.exports = async (req, res) => {
+  if (req.method !== 'POST') { res.status(405).json({ error: 'method' }); return; }
+  // 다른 사이트에서 이 기능을 불러 크레딧을 쓰지 못하게 같은 사이트에서 온 요청만 받음
+  const origin = req.headers && (req.headers.origin || req.headers.referer) || '';
+  const host = req.headers && req.headers.host || '';
+  if (origin && host && !origin.replace(/^https?:\/\//, '').startsWith(host)) { res.status(403).json({ error: 'origin' }); return; }
+
+  let body = req.body;
+  if (typeof body === 'string') { try { body = JSON.parse(body); } catch (e) { body = null; } }
+  const cities = body && Array.isArray(body.cities) ? body.cities : [];
+  if (!cities.length || cities.length > MAX_DAYS || !cities.every(c => typeof c === 'string' && C[c])) {
+    res.status(400).json({ error: 'bad request' }); return;
+  }
+  const startDate = typeof body.startDate === 'string' && YMD.test(body.startDate) ? body.startDate : '';
+  const wish = typeof body.wish === 'string' ? body.wish.trim().slice(0, 200) : '';
+
+  const key = process.env.ANTHROPIC_API_KEY;
+  if (!key) { res.status(503).json({ error: 'nokey' }); return; }
+
+  try {
+    const ac = new AbortController(); const t = setTimeout(() => ac.abort(), 50000);
+    const r = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST', signal: ac.signal,
+      headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2026-10-21' },
+      body: JSON.stringify({
+        model: MODEL, max_tokens: 8000,
+        output_config: { effort: 'low', format: { type: 'json_schema', schema: SCHEMA } },
+        system: '당신은 일본 여행 일정을 짜는 도우미입니다. 한국인 여행자를 위해 현실적인 동선으로 짭니다.',
+        messages: [{ role: 'user', content: buildPrompt(cities, startDate, wish) }],
+      }),
+    }).finally(() => clearTimeout(t));
+    const j = await r.json();
+    if (!r.ok) { res.status(502).json({ error: 'upstream', status: r.status, type: j && j.error && j.error.type }); return; }
+    if (j.stop_reason === 'refusal' || j.stop_reason === 'max_tokens') { res.status(502).json({ error: j.stop_reason }); return; }
+    const text = (j.content || []).filter(b => b.type === 'text').map(b => b.text).join('');
+    const days = cleanDays(JSON.parse(text), cities.length);
+    res.status(200).json({ days, model: MODEL });
+  } catch (e) {
+    res.status(502).json({ error: 'upstream' });
+  }
+};
+module.exports.config = { maxDuration: 60 };
+module.exports.buildPrompt = buildPrompt;

@@ -51,6 +51,11 @@
     <div class="wrap">
       <h2>일정표</h2>
       <p class="note">Day를 누르고 지도에서 도시를 고르면 그 날의 도시가 바뀌어요. 항목은 꾹 눌러 원하는 날짜·시간대로 끌어 놓으세요. 빈 시간대를 누르면 그 시간으로 일정을 추가할 수 있어요. 금액은 모두 1인 기준이에요. (키보드: 항목 선택 후 Alt + ↑↓ 한 시간, ←→ 다른 날)</p>
+      <form class="aiplan" id="aiplan">
+        <input id="ai-wish" maxlength="200" placeholder="원하는 스타일 (선택) 예: 맛집 위주, 느긋하게" aria-label="AI에게 바라는 일정 스타일">
+        <button class="btn primary" id="ai-go">✨ AI로 일정 채우기</button>
+      </form>
+      <p class="note" id="ai-note">Day별 도시에 맞춰 관광·점심·저녁을 한 번에 채워요. 지금 있는 일정은 지워지고 새로 채워져요.</p>
       <div class="days" id="days"></div>
     </div>
   </section>
@@ -143,6 +148,7 @@
 <script src="map.js"></script>
 <script src="prefectures.js"></script>
 <script src="logic.js"></script>
+<script src="autoplan.js"></script>
 <script src="sortable.js"></script>
 <script src="app.js"></script>
 <script src="design-ui.js"></script>
