@@ -169,3 +169,9 @@ test('syncStays does not add a second check-in when one was added by hand', () =
   assert.equal(s.days[0].filter(x => x.title.startsWith('체크인')).length, 1);
   assert.equal(s.days[1].filter(x => x.title.startsWith('체크아웃')).length, 1);
 });
+
+test('localCash sums transport, food, sights and shopping and rounds the exchange up with 10% extra', () => {
+  const rows = [{ key: 'flight', yen: 30000 }, { key: 'stay', yen: 20000 }, { key: 'food', yen: 10000 }, { key: 'transport', yen: 3000 }, { key: 'sights', yen: 2000 }, { key: 'shopping', yen: 5100 }];
+  assert.deepEqual(L.localCash(rows), { yen: 20100, exchange: 23000 });
+  assert.deepEqual(L.localCash([]), { yen: 0, exchange: 0 });
+});

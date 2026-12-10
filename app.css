@@ -622,3 +622,9 @@ body.intro :is(#city-chips,#schedule h2){animation-delay:.48s}
 body.intro :is(#city-panel,#schedule .dnav,#aiplan){animation-delay:.55s}
 body.intro :is(#days,#budget h2){animation-delay:.62s}
 body.intro :is(#budget .panel,.nextbtn){animation-delay:.7s}
+
+/* 현지에서 쓸 돈·환전 추천(2026-12-10 사용자 요청) */
+.local .lsum{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:14px;padding:16px 18px;border-radius:16px;background:var(--acc-soft)}
+.local .lsum span{font-weight:700;font-size:calc(15px*var(--fz))}.local .lsum span small{display:block;font-weight:400;font-size:calc(12px*var(--fz));color:var(--mut)}
+.local .lsum b{font-size:calc(24px*var(--fz));font-weight:800;letter-spacing:-.03em;color:var(--acc);text-align:right;font-variant-numeric:tabular-nums}.local .lsum b small{display:block;font-size:calc(12px*var(--fz));font-weight:600;color:var(--mut);letter-spacing:0}
+.local .lex{margin:8px 2px 0;font-size:calc(13px*var(--fz));color:var(--mut)}.local .lex b{color:var(--ink)}

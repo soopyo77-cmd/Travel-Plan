@@ -360,6 +360,9 @@ function drawBudget() {
     <td class="r"><input type="text" class="money" inputmode="numeric" autocomplete="off" data-ov="${r.key}" value="${r.manual ? comma(r.yen * plan.rate) : ''}" placeholder="${comma(r.auto * plan.rate)}" aria-label="${r.label} 직접 입력 (원)"></td></tr>`).join('')
     + `<tr class="tot"><td><b>합계</b></td><td class="r">${won(total)}</td><td></td></tr>`;
   if (keep) $('btable').querySelector(keep)?.focus();
+  const lc = L.localCash(rows);
+  $('local').innerHTML = lc.yen ? `<div class="lsum"><span>현지에서 쓸 돈<small>교통·식비·관광·쇼핑 (숙박·항공 제외)</small></span><b>${krw(lc.yen)}<small>${L.fmtYen(lc.yen)}</small></b></div>
+    <p class="lex">환전 추천: 약 <b>${L.fmtYen(lc.exchange)}</b> (${krw(lc.exchange)}) · 10% 여유 포함</p>` : '';
   $('kpis').innerHTML = `
     <div class="kpi"><b>${nDays > 1 ? `${nDays - 1}박 ${nDays}일` : '당일'}</b><span>${L.stopsOf(plan).map(s => C[s.city].name).join(' → ') || '도시 미정'}</span></div>
     <div class="kpi"><b>${krw(total)}<small>${L.fmtYen(total)}</small></b><span class="krw">1인 총예산</span></div>`;
@@ -980,7 +983,7 @@ $('aiplan').addEventListener('submit', async e => {
 
 function summaryText() {
   const rows = budgetOf(), total = rows.reduce((a, r) => a + r.yen, 0);
-  const lines = [`🗾 토코토코(とことこ) · 일본 여행 ${plan.days.length - 1}박 ${plan.days.length}일 (금액은 1인 기준)`, `도시: ${L.stopsOf(plan).map(s => `${C[s.city].name} ${s.days}일`).join(' → ') || '-'}`, `1인 예산: ${krw(total)} · 100엔=${(plan.rate * 100).toFixed(1)}원`, ''];
+  const lines = [`🗾 토코토코(とことこ) · 일본 여행 ${plan.days.length - 1}박 ${plan.days.length}일 (금액은 1인 기준)`, `도시: ${L.stopsOf(plan).map(s => `${C[s.city].name} ${s.days}일`).join(' → ') || '-'}`, `1인 예산: ${krw(total)} · 100엔=${(plan.rate * 100).toFixed(1)}원`, `환전 추천: 약 ${L.fmtYen(L.localCash(rows).exchange)} (현지 지출 + 10%)`, ''];
   plan.days.forEach((items, i) => {
     lines.push(`[Day ${i + 1}${plan.cities[i] ? ' · ' + C[plan.cities[i]].name : ''}]`);
     items.forEach(it => lines.push(`- ${it.time ? it.time + ' ' : ''}${it.title}`));

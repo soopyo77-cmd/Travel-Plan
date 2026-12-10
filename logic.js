@@ -231,11 +231,14 @@
     } catch (e) { throw new Error(ERR); }
   }
 
+  /* 현지에서 쓸 돈(교통·식비·관광·쇼핑, 숙박·항공은 미리 결제) + 환전 추천(10% 여유, 1,000엔 단위 올림). 2026-12-10 사용자 요청 */
+  const LOCAL = ['transport', 'food', 'sights', 'shopping'];
+  function localCash(rows) { const yen = rows.filter(r => LOCAL.includes(r.key)).reduce((a, r) => a + r.yen, 0); return { yen, exchange: Math.ceil(yen * 1.1 / 1000) * 1000 }; }
   const yenToKrw = (yen, rate) => Math.round(yen * rate);
   const fmtYen = y => '¥' + Math.round(y).toLocaleString('ko-KR');
   const r100 = w => Math.round(w / 100) * 100; // 원화는 100원 단위까지
   const fmtKrw = w => r100(w).toLocaleString('ko-KR') + '원';
 
-  const api = { itemCat, syncStays, stayTimes, STAY_CI: CI, STAY_CO: CO, dayDiff, nightYen, isYmd, addDays, stayDates, RATE, RATE_AT, CATS, cashPlan, uid, defaultPlan, normalizePlan, stopsOf, estimateBudget, moveItem, sortDay, placeItem, encodePlan, decodePlan, yenToKrw, fmtYen, fmtKrw, r100 };
+  const api = { localCash, itemCat, syncStays, stayTimes, STAY_CI: CI, STAY_CO: CO, dayDiff, nightYen, isYmd, addDays, stayDates, RATE, RATE_AT, CATS, cashPlan, uid, defaultPlan, normalizePlan, stopsOf, estimateBudget, moveItem, sortDay, placeItem, encodePlan, decodePlan, yenToKrw, fmtYen, fmtKrw, r100 };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.JTP = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
