@@ -491,3 +491,19 @@ input[type=range]{box-shadow:none;background:none}
 .dnb:disabled{box-shadow:none;background:transparent}
 /* 고른 지역 이름: 파란 글자 + 흰 테두리 */
 #map .plab.sel,#map .mlab.sel,#map .plab.sel.outside,#map .mlab.sel.outside{fill:var(--acc);stroke:var(--bg)}
+/* 2026-12-10: 일정표는 한 장만 꽉 차게 (옆 날 카드 엿보기 없음) */
+@media(min-width:1024px){.days .day{flex:0 0 100%}}
+@media(max-width:1023px){
+  body[data-pg=day] .days{gap:calc(2*max(5vw,16px)*var(--pad))}
+  body[data-pg=day] .day{flex:0 0 100%}
+}
+/* 대표음식·숙소·관광지 탭: 리스트가 아래에서 부드럽게 올라오기 */
+.cols3[data-show="eat"] [data-col="eat"],.cols3[data-show="stay"] [data-col="stay"],.cols3[data-show="sight"] [data-col="sight"]{animation:ctrise .42s cubic-bezier(.22,.61,.36,1) both}
+.cols3[data-show] .col .list>li{animation:ctrise .45s cubic-bezier(.22,.61,.36,1) both}
+.cols3[data-show] .col .list>li:nth-child(2){animation-delay:.04s}
+.cols3[data-show] .col .list>li:nth-child(3){animation-delay:.08s}
+.cols3[data-show] .col .list>li:nth-child(4){animation-delay:.12s}
+.cols3[data-show] .col .list>li:nth-child(5){animation-delay:.16s}
+.cols3[data-show] .col .list>li:nth-child(n+6){animation-delay:.2s}
+@keyframes ctrise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.cols3 .col,.cols3 .col .list>li{animation:none!important}}
