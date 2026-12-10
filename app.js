@@ -283,8 +283,8 @@ function drawPanel() {
       <span class="p">${won(e.yen)}<small>1인</small></span>
       <button class="ib" data-act="eat" data-i="${i}" aria-label="${esc(e.name)} 일정에 추가">+</button></li>`).join('')}</ul></section>
     <section class="col" data-col="stay">
-    <h3 class="hrow">숙소 <button type="button" class="sortb" data-act="ssort" aria-label="숙소 정렬 바꾸기 (지금 ${SORTS[staySort]})">${SORTS[staySort]} ⇅</button><a class="ext" href="${gmap(c.name + ' 호텔')}" target="_blank" rel="noopener">구글지도에서 숙소 찾기 ↗</a></h3>
-    <p class="note src2">여기어때 한국인 평점 · 평가 500건 이상 · ${window.JTP_HOTELS_AT} 기준</p>
+    <h3 class="hrow">숙소 <button type="button" class="sortb" data-act="ssort" aria-label="숙소 정렬 바꾸기 (지금 ${SORTS[staySort]})">${SORTS[staySort]} ⇅</button></h3>
+    <p class="note src2">여기어때 한국인 평점 · 평가 500건 이상 · ${window.JTP_HOTELS_AT} 기준 · <a href="${gmap(c.name + ' 호텔')}" target="_blank" rel="noopener">구글지도에서 숙소 찾기 ↗</a></p>
     ${stayBox(sel)}
     <ul class="list">${sortedStay(sd).map(({ h, i }) => `<li><div><a class="nm" href="${esc(window.JTP_HOTEL_URL(h, sd))}" target="_blank" rel="noopener">${esc(h.name)} ↗</a><div class="k">${esc(h.area)}</div></div>
       <span class="p"><b class="star">★ ${h.rating.toFixed(1)}</b><small>평가 ${h.reviews.toLocaleString('ko-KR')}건</small></span>
