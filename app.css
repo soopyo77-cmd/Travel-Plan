@@ -596,3 +596,28 @@ a.ext::before,.prow .lp::before{content:"";width:11px;height:11px;flex:none;back
 a.ext.web::before,.prow .lp::before{-webkit-mask-image:var(--ic-web);mask-image:var(--ic-web)}
 a.ext:hover,.prow .lp:hover{background:var(--acc);color:#fff}
 .hrow{align-items:center}
+
+/* 로고(2026-12-10 사용자 요청: 일본어 섞기): 파란 네모 안 "旅" + 타비플랜 + 작은 たびプラン */
+h1.logo{display:flex;align-items:center;gap:.28em;flex-wrap:wrap;font-family:"Jua","Pretendard Variable",sans-serif;font-weight:400;letter-spacing:-.01em}
+h1.logo .tabi{display:inline-grid;place-items:center;width:1.12em;height:1.12em;border-radius:.28em;background:var(--acc);color:#fff;font-size:.82em;font-weight:700;letter-spacing:0;font-family:"Hachi Maru Pop","Hiragino Maru Gothic ProN",sans-serif;box-shadow:0 4px 14px rgb(49 130 246/.35);transform:rotate(-6deg)}
+h1.logo small{font-family:"Hachi Maru Pop","Hiragino Maru Gothic ProN",sans-serif;font-size:.34em;font-weight:400;color:var(--mut);letter-spacing:.04em;align-self:flex-end;margin:0 0 .45em .15em}
+/* 처음 들어올 때 박스들이 차례로 떠오름(2026-12-10 사용자 요청, PC·휴대폰). body.intro는 app.js가 1.6초 뒤 뺌 */
+@keyframes intro{from{opacity:0;transform:translateY(22px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes tabipop{0%{opacity:0;transform:rotate(-40deg) scale(.3)}70%{transform:rotate(4deg) scale(1.08)}100%{opacity:1;transform:rotate(-6deg)}}
+body.intro :is(header.top h1 > *,#sum-line,#kpis,#day-tabs .dtab,.mapwrap .map,.mcard,#city-chips,#city-panel,#schedule h2,#schedule .dnav,#days,#aiplan,#budget .panel,#budget h2,.nextbtn){animation:intro .6s var(--spring,cubic-bezier(.2,.8,.2,1)) both}
+body.intro h1.logo .tabi{animation:tabipop .7s var(--spring,cubic-bezier(.2,.8,.2,1)) both}
+body.intro header.top h1 > :nth-child(2){animation-delay:.08s}
+body.intro header.top h1 > :nth-child(3){animation-delay:.14s}
+body.intro #sum-line{animation-delay:.12s}
+body.intro #kpis{animation-delay:.18s}
+body.intro #day-tabs .dtab:nth-child(1){animation-delay:.22s}
+body.intro #day-tabs .dtab:nth-child(2){animation-delay:.26s}
+body.intro #day-tabs .dtab:nth-child(3){animation-delay:.3s}
+body.intro #day-tabs .dtab:nth-child(4){animation-delay:.34s}
+body.intro #day-tabs .dtab:nth-child(n+5){animation-delay:.38s}
+body.intro .mapwrap .map{animation-delay:.28s}
+body.intro .mcard{animation-delay:.4s}
+body.intro :is(#city-chips,#schedule h2){animation-delay:.48s}
+body.intro :is(#city-panel,#schedule .dnav,#aiplan){animation-delay:.55s}
+body.intro :is(#days,#budget h2){animation-delay:.62s}
+body.intro :is(#budget .panel,.nextbtn){animation-delay:.7s}

@@ -1004,6 +1004,7 @@ $('sh-reset').addEventListener('click', async () => {
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('dialog').hidden) $('d-no').click(); });
 
+setTimeout(() => document.body.classList.remove('intro'), 1600); // 처음 들어올 때 카드 등장 효과(2026-12-10 사용자 요청) 끝나면 풀어 줌
 plan = load();
 if (!isSample && plan.cities.some(Boolean) && !plan.days.some(d => d.some(x => String(x.note || '').startsWith('stay:air:')))) plan = L.syncStays(plan, C); // 공항 이동(2026-12-10)이 생기기 전에 저장한 계획에도 한 번 넣어 줌
 history.replaceState({ pg: 'home', d: 0 }, '');
