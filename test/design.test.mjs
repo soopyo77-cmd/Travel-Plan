@@ -46,3 +46,8 @@ test('design code is found even with extra text around it', () => {
   assert.deepEqual(D.decodeDesign(`내 디자인: ${code} 입니다`), d);
   assert.deepEqual(D.decodeDesign(code + code), d);
 });
+
+test('default section order is map, schedule, budget; old default order migrates', () => {
+  assert.deepEqual(D.normalizeDesign({}).order, ['explore', 'schedule', 'budget', 'prep']);
+  assert.deepEqual(D.normalizeDesign({ order: ['explore', 'budget', 'schedule', 'prep'] }).order, ['explore', 'schedule', 'budget', 'prep']);
+});

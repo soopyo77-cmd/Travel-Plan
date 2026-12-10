@@ -19,8 +19,8 @@
     { k: 'land', label: '지도 땅', css: '--land', light: '#ffffff' },
   ];
   const SECTIONS = [
-    { k: 'explore', label: '지도 · 도시 정보' }, { k: 'budget', label: '예산' },
-    { k: 'schedule', label: '일정표' }, { k: 'prep', label: '준비물 · 공유' },
+    { k: 'explore', label: '지도 · 도시 정보' }, { k: 'schedule', label: '일정표' },
+    { k: 'budget', label: '예산' }, { k: 'prep', label: '준비물 · 공유' },
   ];
   const ERR = '디자인 코드를 읽을 수 없어요';
   const HEX = /^#[0-9a-f]{6}$/i;
@@ -44,7 +44,8 @@
     const order = [];
     (Array.isArray(r.order) ? r.order : []).forEach(k => { if (keys.includes(k) && !order.includes(k)) order.push(k); });
     keys.forEach(k => { if (!order.includes(k)) order.push(k); });
-    d.order = order;
+    // 2026-12-10 기본 순서를 지도 → 일정표 → 예산으로 바꿈. 예전 기본 순서를 그대로 쓰던 저장값도 새 순서로
+    d.order = order.join() === 'explore,budget,schedule,prep' ? keys.slice() : order;
     d.hidden = [...new Set((Array.isArray(r.hidden) ? r.hidden : []).filter(k => keys.includes(k)))];
     return d;
   }
