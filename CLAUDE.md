@@ -57,6 +57,8 @@
 - 2026-12-10 사용자 요청: 기기의 "동작 줄이기"(prefers-reduced-motion)와 상관없이 모든 효과를 보여 준다(app.js `calm()`은 늘 false, CSS에 reduced-motion 블록 없음). 다시 넣지 말 것.
 - 지도 확대 버벅임 줄이기(2026-12-10): `setVB(vb, fast)`의 fast면 이름 배치(placeLabels, 무거움)를 건너뛰고 이름은 CSS `scale: var(--k)`로 크기만 맞춘 뒤(위치는 style.translate), 멈추고 140ms 뒤 한 번 다시 배치(미끄러지게). 움직이는 동안 연결선·선택 그림자 숨김, 축소 중엔 현 이름 숨김(#map.moving.shrink). 지도 탭은 `zoomNext`로 drawMap 때 배치를 미룸.
 
+- 숙소 체크인·체크아웃 날짜·시간 칸(2026-12-10 사용자 요청): 2칸 같은 폭, 높이 46px, 휴대폰은 글자 16px(아이폰 확대 방지)·달력/시계 아이콘 숨김, appearance:none으로 아이폰 넘침 방지.
+
 ## 테스트와 확인
 - 단위 테스트: `node --test test/*.mjs` (현재 41개 통과)
 - 화면 확인: Playwright로 390px(모바일)과 1280px(PC)에서 콘솔 오류가 없는지, 가로로 넘치지 않는지 본다. 스크립트는 scratchpad에 두고, scratchpad 폴더에서 실행한다.
