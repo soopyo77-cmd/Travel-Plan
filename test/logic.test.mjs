@@ -105,9 +105,9 @@ test('placeItem drops into an hour slot and keeps the day sorted by time', () =>
   assert.deepEqual(p.days[0].map(x => x.id + x.time), ['b', 'a09:00', 'c12:00']);
 });
 
-test('shopping is a daily estimate again and can be overridden', () => {
+test('shopping has no automatic average (0) and only counts what the user types', () => {
   const p = plan({ cities: ['tokyo', 'tokyo'] });
-  assert.equal(L.estimateBudget(p, CITIES).find(r => r.key === 'shopping').yen, 2 * CITIES.tokyo.daily.shopping);
+  assert.equal(L.estimateBudget(p, CITIES).find(r => r.key === 'shopping').yen, 0);
   const q = plan({ cities: ['tokyo'], overrides: { shopping: 7000 } });
   assert.equal(L.estimateBudget(q, CITIES).find(r => r.key === 'shopping').yen, 7000);
 });
@@ -145,7 +145,7 @@ test('stayPick: picked hotel rate replaces the city average in the stay budget',
   assert.notEqual(base, L.estimateBudget(p, CITIES).find(r => r.key === 'stay').yen);
 });
 
-test('food, transport and sights come only from schedule prices; shopping stays the city average', () => {
+test('food, transport and sights come only from schedule prices; shopping is not filled in', () => {
   const it = (title, yen, qty = 1) => ({ id: title, title, time: '', note: '', yen, qty });
   const p = plan({ cities: ['osaka', 'osaka', 'osaka'], days: [
     [it('점심 타코야키 · 도톤보리', 800, 2), it('오사카성', 1200), it('난바 → 우메다 이동', 240), it('돈키호테 쇼핑', 9000), it('체크인 · 호텔', 5000)],
@@ -156,7 +156,7 @@ test('food, transport and sights come only from schedule prices; shopping stays 
   assert.deepEqual(b.food.src, { items: 2 });
   assert.equal(b.sights.yen, 1200);
   assert.equal(b.transport.yen, 240);
-  assert.equal(b.shopping.yen, 3 * d.shopping);
+  assert.equal(b.shopping.yen, 0); // 쇼핑 항목(돈키호테 9000)도 더하지 않음
   assert.equal(b.stay.yen, Math.round(2 * d.hotel / 2));
   assert.equal(L.itemCat('니시키시장 꼬치·간식 · 니시키'), 'food');
   assert.equal(L.itemCat('기온 산책'), 'sights');

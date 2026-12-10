@@ -115,17 +115,17 @@
 
   /* 1인 예산. 숙박은 박수 × (고른 호텔 또는 도시 평균) / 2.
      식비·교통·관광은 일정표 항목 금액의 합계만(빈 날에 평균을 넣지 않음, 사용자 요청).
-     쇼핑은 일정표와 상관없이 도시 하루 평균.
+     쇼핑은 자동값 없음(0원), 예산 표에 직접 적은 금액만.
      숙소 항목(체크인 등)·쇼핑 항목의 금액은 숙박비·쇼핑 평균과 겹치므로 더하지 않음 */
   const FROM_PLAN = { food: 1, transport: 1, sights: 1 };
   function estimateBudget(plan, cities) {
     const t = { flight: plan.flightKrw / plan.rate, stay: 0, food: 0, transport: 0, sights: 0, shopping: 0 };
-    const src = { food: { items: 0 }, transport: { items: 0 }, sights: { items: 0 }, shopping: { avg: true } };
+    const src = { food: { items: 0 }, transport: { items: 0 }, sights: { items: 0 }, shopping: { ask: true } };
     const n = plan.days.length;
     plan.days.forEach((items, i) => {
       const id = plan.cities[i], c = id && cities[id];
       if (c && i < n - 1) t.stay += nightYen(plan, id, c) / 2; // 마지막 날은 숙박 없음
-      if (c) t.shopping += c.daily.shopping;
+      // 쇼핑은 사람마다 너무 달라 평균을 넣지 않음: 직접 적은 금액만(기본 0원, 2026-12-10 사용자 결정)
       for (const it of items || []) {
         const y = (it.yen || 0) * (it.qty || 1); if (!y) continue;
         const k = itemCat(it.title, c); if (!FROM_PLAN[k]) continue;
