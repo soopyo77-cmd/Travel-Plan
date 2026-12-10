@@ -226,7 +226,7 @@ function drawPanel() {
   if (!cityOfPref(selPref)) {
     const p = PREFS.find(x => x.iso === selPref), near = nearestCity(selPref);
     $('city-panel').innerHTML = `<h2>${esc(p.ko)}</h2>
-      <p class="note">이 지역은 아직 대표음식·숙소·경비 정보가 없어요. 가까운 도시를 기준으로 계획해 보세요.</p>
+      <p class="note tip">이 지역은 아직 대표음식·숙소·경비 정보가 없어요. 가까운 도시를 기준으로 계획해 보세요.</p>
       <div class="btns">${near.map(id => `<button class="btn" data-act="go-city" data-city="${id}">${C[id].name} 보기</button>`).join('')}</div>
       <p class="note">지도에서 진하게 칠해진 현이 정보가 있는 도시예요.</p>`;
     return;
@@ -236,7 +236,7 @@ function drawPanel() {
   const cell = (k, y) => `<div><span>${k}</span>${won(y)}</div>`;
   $('city-panel').innerHTML = `
     <h2>${c.name} <small>${c.ja}</small></h2>
-    <p class="note">${esc(c.tip)}</p>
+    <p class="note tip">${esc(c.tip)}</p>
     <h3>하루 예상 경비</h3>
     <div class="daily">${cell('숙박 (1박, 2인 1실 기준)', d.hotel / 2)}${cell('식비 (1인)', d.food)}${cell('교통 (1인)', d.transport)}${cell('관광 (1인)', d.sights)}${cell('하루 합계*', per + d.hotel / 2)}</div>
     <p class="note">* 모든 금액은 1인 기준이에요. 숙박은 2인 1실 방값을 나눈 금액이고, 대략적인 추정치예요.</p>

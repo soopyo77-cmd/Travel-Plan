@@ -21,6 +21,7 @@ h2{font-size:calc(28px*var(--fz));line-height:1.15;margin:0 0 10px;font-weight:8
 h3{font-size:calc(17px*var(--fz));margin:0 0 8px}.mt{margin-top:22px}
 .sub{margin:0;color:var(--mut);max-width:60ch;font-size:calc(13px*var(--fz))}
 .note{color:var(--mut);font-size:calc(11px*var(--fz));line-height:1.5;margin:6px 0 12px}
+.note.tip{font-size:calc(13px*var(--fz))}
 .top{padding-bottom:6px}
 #explore{padding-top:4px}
 .head{display:flex;flex-wrap:wrap;gap:18px 40px;justify-content:space-between;align-items:flex-end}
