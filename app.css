@@ -345,9 +345,9 @@ input[type=number]{-moz-appearance:textfield;appearance:textfield}
   body[data-pg=home] #explore .below,body[data-pg=home] main>section:not(#explore){display:none}
   body[data-pg=day] main>section:not(#explore,#schedule),body[data-pg=budget] main>section:not(#budget),body[data-pg=prep] main>section:not(#prep),body[data-pg=city] main>section:not(#explore){display:none}
   body:not([data-pg=home]) #explore .below{margin-top:0}
-  body[data-pg=day] #schedule{order:-1;padding-top:14px;padding-bottom:18px}
+  body[data-pg=day] #schedule{padding-top:18px}
   body[data-pg=day] #schedule h2,body[data-pg=day] #schedule h2+.note,body[data-pg=day] #add-day{display:none}
-  body[data-pg=day] #explore{padding-top:20px}
+  body[data-pg=day] #explore{padding-top:16px;padding-bottom:16px}
   /* 일정표: 옆으로 밀어 하루씩 */
   body[data-pg=day] .days{display:flex;align-items:flex-start;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch;margin:0 calc(-1*max(5vw,16px)*var(--pad));padding:2px calc(max(5vw,16px)*var(--pad)) 4px;scroll-padding:0 calc(max(5vw,16px)*var(--pad))}
   body[data-pg=day] .days::-webkit-scrollbar{display:none}
